@@ -25,7 +25,7 @@ a{color:inherit}
 
 /* ---------- top bar ---------- */
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
-.brand{font-family:var(--disp);font-size:19px;font-weight:700;letter-spacing:-.01em}
+.brand{display:flex;align-items:center;font-family:var(--disp);font-size:19px;font-weight:700;letter-spacing:-.01em}
 .brand span{color:var(--faint);font-weight:500;margin-left:8px;font-size:13px;letter-spacing:0}
 .links{display:flex;gap:20px;align-items:center}
 .links button{font-size:13.5px;font-weight:600;color:var(--dim);position:relative;padding-bottom:2px}
@@ -97,7 +97,7 @@ a{color:inherit}
 .wkbar i.all{background:var(--good)}
 .wkhd .cnt{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
 
-.grid{display:grid;grid-template-columns:88px repeat(6,minmax(0,1fr));border:1px solid var(--line2);
+.grid{display:grid;grid-template-columns:116px repeat(6,minmax(0,1fr));border:1px solid var(--line2);
   border-radius:11px;overflow:hidden;background:var(--cell)}
 .gh{padding:8px 8px 7px;border-bottom:1px solid var(--line2);background:#2E323C}
 .gh .dn{font-family:var(--disp);font-size:12px;font-weight:600;color:var(--dim)}
@@ -138,7 +138,11 @@ a{color:inherit}
 .item.exam{font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:10px}
 .item.paper{font-weight:600}
 .item.done .t{text-decoration:line-through;opacity:.42}
-.item .tm{display:block;font-size:10px;font-weight:600}
+.item .tm{display:block;font-size:10px;font-weight:600;opacity:.8;margin-top:1px}
+.item .bin{flex:none;padding:5px;margin:-4px -4px -5px -5px;opacity:.45;border-radius:5px}
+@media (hover:hover){ .item .bin{opacity:0} .item:hover .bin{opacity:.6} }     /* touch screens can't hover, so there it always shows */
+.item .bin.bin:hover,.item .bin.bin:focus-visible{opacity:1}
+.item .bin svg{display:block;width:13px;height:13px}
 .item .lk{flex:none;opacity:.55;font-size:9px}
 .add{align-self:flex-start;font-size:14px;line-height:1;color:#5E6675;padding:1px 5px;border-radius:5px}
 .add:hover{color:var(--accent);background:rgba(124,155,255,.10)}
@@ -189,10 +193,15 @@ a{color:inherit}
 .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;width:100%;max-width:400px}
 .modal h3{margin:0 0 14px;font-family:var(--disp);font-size:17px;font-weight:600}
 .f{margin-bottom:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two .f{min-width:0}
 .f label{display:block;font-size:10.5px;color:var(--dim);font-weight:600;margin-bottom:4px}
-.f input,.f select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;
+.f input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;
   font-size:13px;background:#22262E;color:var(--txt)}
-.f input:focus,.f select:focus{outline:none;border-color:var(--accent)}
+.f input:focus{outline:none;border-color:var(--accent)}
+.mhd{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.mhd h3{margin:0}
+.mhd .btn.del{margin:0 0 0 auto;padding:0}
 .mrow{display:flex;gap:9px;margin-top:15px}
 .btn{padding:8px 15px;border-radius:8px;font-size:13px;font-weight:600;background:var(--accent);color:#1A1D23}
 .btn.sec{background:transparent;border:1px solid var(--line);color:var(--txt)}
@@ -201,6 +210,7 @@ a{color:inherit}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--raise);
   border:1px solid var(--line);color:var(--txt);padding:9px 16px;border-radius:10px;font-size:12.5px;z-index:60;
   animation:rise .3s ease}
+.toast button{margin-left:12px;color:var(--accent);font-weight:700}
 @keyframes rise{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
 
 
@@ -209,7 +219,7 @@ a{color:inherit}
 .item.lifting{opacity:.28}
 .ghost{position:fixed;z-index:80;pointer-events:none;transform:translate(-50%,-50%) rotate(-2.5deg) scale(1.06);
   box-shadow:0 14px 34px -8px rgba(0,0,0,.65);opacity:.97}
-.cell.drop,.day.drop{outline:2px dashed var(--accent);outline-offset:-3px;background:rgba(138,164,255,.10)}
+.cell.drop,.day.drop,.dayrow.drop{outline:2px dashed var(--accent);outline-offset:-3px;background:rgba(138,164,255,.10)}
 
 /* ---------- livelier feedback ---------- */
 @keyframes pop{0%{transform:scale(1) rotate(0)}35%{transform:scale(1.55) rotate(-14deg)}
@@ -418,10 +428,23 @@ body.night::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:no
 [hidden]{display:none!important}
 
 /* ---------- semesters and classes ---------- */
-.brand select{font:inherit;color:inherit;letter-spacing:inherit;background:transparent;border:1px solid var(--line2);
-  border-radius:8px;padding:3px 6px;max-width:62vw;cursor:pointer;color-scheme:dark}
-.brand select:hover{border-color:var(--line)}
-.brand option{background:var(--panel);color:var(--txt)}
+.pick{position:relative}
+.pick summary{display:flex;align-items:center;gap:9px;list-style:none;cursor:pointer;padding:5px 12px;border-radius:10px;
+  background:var(--raise);border:1px solid var(--line2);transition:border-color .15s}
+.pick summary::-webkit-details-marker{display:none}
+.pick summary::after{content:'';width:7px;height:7px;margin-top:-4px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.pick summary:hover,.pick[open] summary{border-color:#454B58}
+.pick[open] summary::after{margin-top:4px;transform:rotate(225deg)}
+.f .pick summary{justify-content:space-between;padding:8px 12px;font-size:13px;font-weight:600}
+.f .semlist{right:0;min-width:0;max-height:230px;overflow:auto}
+.f .semlist button{font-size:13px;line-height:1.3;padding:3px 10px}
+.semlist{position:absolute;left:0;top:calc(100% + 6px);z-index:20;min-width:250px;padding:6px;border-radius:12px;
+  background:var(--panel);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.semlist button{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:9px 11px;border-radius:8px;
+  font:600 13.5px var(--body);letter-spacing:0;color:var(--dim);text-align:left}
+.semlist button:hover{background:var(--raise);color:var(--txt)}
+.semlist button.on{color:var(--accent)}
+.semlist button span{font-size:11.5px;margin:0}
 .f input[type=date],.f input[type=time]{color-scheme:dark}
 .formerr{color:#F2705A;font-size:12px;margin:0;min-height:1.45em}
 .cls button{display:block;text-align:left}
@@ -444,7 +467,6 @@ body.night::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:no
 .listrow .l{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
 button.l:hover{color:var(--accent)}
 .mini{min-width:30px;min-height:30px;padding:0 8px;border-radius:7px;border:1px solid var(--line);color:var(--dim);font-size:12px}
-a.mini{display:grid;place-items:center;text-decoration:none}
 .mini:disabled{opacity:.3;cursor:default}
 .blank{text-align:center;padding:44px 16px}
 .blank .btn{margin:0 4px 8px}
@@ -461,7 +483,8 @@ a.mini{display:grid;place-items:center;text-decoration:none}
 .backuprow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 @media(max-width:480px){
   .topright{flex-wrap:wrap;width:100%}
-  .links{width:100%;justify-content:space-between;gap:8px}
+  .links{order:1;width:100%;justify-content:space-between;gap:8px}
+  .gearbtn{margin-left:auto}
 }
 @media(max-width:900px){
   .wrap{padding:14px 10px 60px}
@@ -479,21 +502,21 @@ a.mini{display:grid;place-items:center;text-decoration:none}
 <div id="duckHost"></div>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><select id="semesterPick" aria-label="Semester"></select><span id="tagline"></span></div>
+    <div class="brand"><details id="semesterPick" class="pick"></details><span id="tagline"></span></div>
     <div class="topright">
       <div class="coinbadge" id="coinBadge"></div>
-      <button class="gearbtn" data-settings title="Settings" aria-label="Settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06A2 2 0 1 1 7.04 4.3l.06.06A1.65 1.65 0 0 0 8.92 4.7 1.65 1.65 0 0 0 9.99 3.2V3a2 2 0 0 1 4 0v.09c0 .68.4 1.28 1 1.51.62.27 1.36.14 1.87-.37l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.23.6.83 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-        </svg>
-      </button>
       <div class="links">
         <button data-home>Home</button>
         <button data-page="stats">Stats</button>
         <button data-page="achievements">Achievements<span class="dot" id="achDot" hidden></span></button>
         <button data-page="shop">Shop</button>
       </div>
+      <button class="gearbtn" data-settings title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06A2 2 0 1 1 7.04 4.3l.06.06A1.65 1.65 0 0 0 8.92 4.7 1.65 1.65 0 0 0 9.99 3.2V3a2 2 0 0 1 4 0v.09c0 .68.4 1.28 1 1.51.62.27 1.36.14 1.87-.37l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.23.6.83 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
     </div>
   </div>
   <div id="strip"></div>
@@ -502,6 +525,7 @@ a.mini{display:grid;place-items:center;text-decoration:none}
 </div>
 </div>
 <div id="overlay"></div>
+<div id="calBox"></div>
 <div id="notice"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
@@ -745,12 +769,12 @@ function useSetup(s){
 function applySetup(s){
   useSetup(s);
   document.title = s.title;
-  $('#semesterPick').innerHTML = rows.map(r => `<option value="${esc(r.id)}" ${r === row ? 'selected' : ''}>${esc(r === row ? s.title : r.setup.title)}</option>`).join('')
-    + '<option value="new">+ Add new</option>';
+  const item = r => `<button data-sem="${esc(r.id)}" ${r === row ? 'class="on" aria-current="true"' : ''}><b>${esc(r === row ? s.title : r.setup.title)}</b><span>${fmt((r === row ? s : r.setup).start)} – ${fmt(lastDayOf(r === row ? s : r.setup))}</span></button>`;
+  $('#semesterPick').innerHTML = `<summary aria-label="Semester: ${esc(s.title)}">${esc(s.title)}</summary><div class="semlist">${rows.map(item).join('')}<button data-sem="new">+ Add semester</button></div>`;
 }
 
 /* ================= state ================= */
-const blankState = () => ({ done:{}, custom:[], removed:{}, links:{}, syllabi:{}, template:{}, moved:{}, recat:{}, claimed:{}, times:{}, shop:{ owned:[], accent:'default', active:{} } });
+const blankState = () => ({ done:{}, custom:[], removed:{}, links:{}, syllabi:{}, template:{}, moved:{}, recat:{}, claimed:{}, times:{}, sent:{}, shop:{ owned:[], accent:'default', active:{} } });
 let state = blankState();
 let ui = { tab:0, page:null };
 
@@ -810,7 +834,8 @@ function adopt(r){
   row = r;
   state = { ...blankState(), ...clone(r.progress) };
   applySetup(clone(r.setup));
-  saved = snapshot();
+  saved = seen = snapshot();
+  past = [];
   pending = null;
   if (other) lastBalance = null;
   if (other || ui.tab >= WEEKS.length) ui.tab = NOW_WEEK;
@@ -827,7 +852,7 @@ function adoptAll(list){
 function showTracker(){
   $('#gate').innerHTML = '';
   $('#app').hidden = false;
-  $('#overlay').hidden = false;
+  $('#overlay').hidden = $('#calBox').hidden = false;
   render();
   setTimeout(repositionPets, 80);
 }
@@ -883,10 +908,34 @@ async function settled(){
 async function switchTo(id){
   const ok = await settled(), r = rows.find(x => x.id === id);
   if (ok && r) { adopt(r); showTracker(); }
-  else { applySetup(SETUP); toast('Your last changes are not saved yet, so nothing was switched'); }
+  else toast('Your last changes are not saved yet, so nothing was switched');
+}
+
+/* Every change ends in save(), so that is where the version before it is kept.
+   Opening a semester, or taking in another device's changes, starts over. */
+let past = [], seen = '';
+function remember(){
+  const now = snapshot(); if (now === seen) return;
+  past.push(seen); seen = now;
+  if (past.length > 50) past.shift();
+  document.querySelectorAll('.toast [data-undo]').forEach(b => b.parentElement.remove());     // it would undo this newer change instead
+}
+function undo(){
+  if ($('#overlay').innerHTML || $('#notice').innerHTML) { toast('Close this window first, then undo'); return; }
+  if (!past.length) { toast('Nothing to undo'); return; }
+  const was = JSON.parse(past.pop());
+  /* Files can't be undone, so each class keeps the PDF it has now, and a deleted class comes back without one. */
+  was.setup.classes.forEach(c => { const now = CLASSES.find(x => x.id === c.id); if (now && now.pdf) c.pdf = now.pdf; else delete c.pdf; });
+  CLASSES.filter(c => c.pdf && !was.setup.classes.some(x => x.id === c.id)).forEach(c => spare.push(c.pdf.path));
+  state = was.progress; applySetup(was.setup);
+  if (ui.tab >= WEEKS.length) ui.tab = NOW_WEEK;
+  seen = snapshot();
+  save(); render();
+  toast('Undone');
 }
 
 function save(){
+  remember();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(flush, 400);     // debounce bursts of clicks
 }
@@ -963,8 +1012,8 @@ function describeChanges(was, is){
   keys('moved').forEach(id => out.push(to.moved[id] ? `Moved ${name(id)} to ${fmt(to.moved[id])}` : `Moved ${name(id)} back`));
   keys('links').forEach(id => out.push(`Changed the link on ${name(id)}`));
   keys('times').forEach(id => out.push(`Changed the time of ${name(id)}${to.times[id] ? ` to ${timeText(to.times[id])}` : ''}`));
+  keys('sent').forEach(id => { if (to.sent[id]) out.push(`Added ${name(id)} to your calendar`); });
   keys('recat').forEach(id => out.push(`Changed the class or type of ${name(id)}`));
-  keys('syllabi').forEach(id => out.push(`Changed the syllabus link for ${inClass(id)}`));
   keys('template').forEach(id => out.push(`Changed what repeats weekly in ${inClass(id)}`));
   keys('claimed').forEach(id => out.push(`Claimed “${(ACHIEVEMENTS.find(a => a.id === id) || { name:id }).name}”`));
   to.shop.owned.filter(id => !from.shop.owned.includes(id))
@@ -988,7 +1037,7 @@ function conflictModal(redo){
 
 /* ================= screens shown instead of the tracker ================= */
 function gate(title, text, body){
-  $('#overlay').hidden = true;          // an open form comes back with the tracker
+  $('#overlay').hidden = $('#calBox').hidden = true;          // an open form comes back with the tracker
   $('#app').hidden = true;
   $('#gate').innerHTML = `<main class="gate"><h1>${title}</h1><p class="gatetext">${text}</p>${body}</main>`;
   const f = $('#gate').querySelector('input:not([hidden]),button'); if (f) f.focus();
@@ -1090,7 +1139,9 @@ const storageProblem = e => !e.status ? "Can't reach Supabase. Check your connec
   : `Supabase refused that: ${e.message}`;
 /* Drawn on its own inside the class form, so nothing typed there is lost. */
 function pdfBox(c){
-  if (!c) return '<label>Syllabus PDF</label><div class="hint" style="margin-top:0">Add the class first, then open it to upload a PDF.</div>';
+  if (!c) return `<label>Syllabus PDF (optional)</label><div class="hint" id="pdfSay" role="status" style="margin:0">Up to 50 MB. Backups do not include it, so keep your own copy.</div>
+    <div class="backuprow" style="margin-top:6px"><button type="button" class="btn sec" data-pdf-pick>Choose PDF</button></div>
+    <input type="file" id="pdfFile" accept="application/pdf,.pdf" hidden>`;
   return `<label>Syllabus PDF</label><div class="hint" id="pdfSay" role="status" style="margin:0">${c.pdf ? esc(c.pdf.name) : 'PDF, up to 50 MB. Backups do not include it, so keep your own copy.'}</div>
     <div class="backuprow" style="margin-top:6px">${c.pdf ? `<button type="button" class="btn sec" data-pdf-view="${c.id}">View</button>` : ''}
       <button type="button" class="btn sec" data-pdf-pick>${c.pdf ? 'Replace' : 'Upload'}</button>
@@ -1107,6 +1158,12 @@ function lockForm(on){
   uploading = on;
   $('#overlay').querySelectorAll('button,input').forEach(b => { b.disabled = on; });
 }
+let newPdf = null;          // chosen in the Add class form, and sent once the class exists
+async function addPdf(id, file){
+  rowModal(id);
+  if (await uploadPdf(id, file)) afterClass();
+}
+/* Returns true once the class has the file. Otherwise the form says what went wrong. */
 async function uploadPdf(id, file){
   if (uploading) return;
   if (file.size > MAX_PDF) { formError('That file is over 50 MB. Make a smaller copy first.'); return; }
@@ -1126,7 +1183,7 @@ async function uploadPdf(id, file){
       else if (!c) problem = GONE;
       else {
         if (c.pdf) spare.push(c.pdf.path);
-        c.pdf = { path, name:file.name };
+        c.pdf = { path, name:file.name }; seen = snapshot();
         await settled();
       }
     }
@@ -1134,6 +1191,7 @@ async function uploadPdf(id, file){
   finally { lockForm(false); }
   cleanFiles(!!problem);
   showPdf(id, problem); render();
+  return !problem;
 }
 async function viewPdf(id){
   const now = () => CLASSES.find(x => x.id === id), path = () => ((now() || {}).pdf || {}).path;
@@ -1155,7 +1213,7 @@ function removePdf(id){
   const c = CLASSES.find(x => x.id === id);
   if (!c || !c.pdf) { toast(GONE); return; }
   if (!confirm(`Remove “${c.pdf.name}”?\n\nThe file is deleted, and a backup can't bring it back.`)) return;
-  spare.push(c.pdf.path); delete c.pdf;
+  spare.push(c.pdf.path); delete c.pdf; seen = snapshot();
   save(); showPdf(id); render();
 }
 
@@ -1187,6 +1245,7 @@ function parseBackup(text){
   const progressOk = p => isObj(p)
     && ['done','removed','links','syllabi','template','moved','recat','claimed'].every(k => isObj(p[k]))
     && Array.isArray(p.custom) && p.custom.every(isItem)
+    && (p.sent === undefined || isObj(p.sent))
     && (p.times === undefined || isObj(p.times) && Object.values(p.times).every(t => t === null || timeOk(t)))
     && [...p.custom, ...Object.values(p.template).flatMap(byDay => Object.values(byDay)).flat()].every(e => !e.time || timeOk(e.time))
     && isObj(p.shop) && Array.isArray(p.shop.owned) && isObj(p.shop.active) && typeof p.shop.accent === 'string';
@@ -1213,7 +1272,7 @@ function dropUnknownClasses(p, classes){
   const known = new Set(classes.map(c => c.id));
   const gone = p.custom.filter(a => !known.has(a.c));
   p.custom = p.custom.filter(a => known.has(a.c));
-  gone.forEach(a => ['done','moved','links','recat','removed','times'].forEach(k => delete p[k][a.id]));
+  gone.forEach(a => ['done','moved','links','recat','removed','times','sent'].forEach(k => delete p[k][a.id]));
   dropRepeats(p.template, c => !known.has(c));
   Object.entries(p.recat).forEach(([id, r]) => {
     if (r && r.c && !known.has(r.c)) { delete r.c; if (!Object.keys(r).length) delete p.recat[id]; }
@@ -1281,11 +1340,14 @@ async function restoreBackup(file){
   if (done.length && done.length < list.length) alert(`Only part of the backup was restored: ${named(done)}. Not restored: ${named(list.filter(b => !done.includes(b)))}.`);
 }
 
-function toast(msg){
+/* `undoable` adds an Undo button, for phones and anyone who does not know the shortcut. */
+function toast(msg, undoable){
+  document.querySelectorAll('.toast').forEach(old => old.remove());      // they would cover each other
   const t = document.createElement('div');
   t.className = 'toast'; t.textContent = msg;
+  if (undoable) t.insertAdjacentHTML('beforeend', '<button data-undo>Undo</button>');
   document.body.appendChild(t);
-  setTimeout(() => t.remove(), 2500);
+  setTimeout(() => t.remove(), undoable ? 6000 : 2500);
 }
 
 /* ================= derived ================= */
@@ -1337,7 +1399,6 @@ const itemsOn = (date, cls) => allItems().filter(a => a.d === date && (!cls || a
 const isDone = id => !!state.done[id];
 /* A repeat's time covers every week. One day's own entry wins, and null means no time that day. */
 const timeOf = a => state.times[a.id] !== undefined ? state.times[a.id] : a.time;
-const clsOf = id => CLASSES.find(c => c.id === id) || CLASSES[0];
 const owns = id => (state.shop.owned || []).includes(id);
 const active = id => owns(id) && state.shop.active[id] !== false;
 function turnOn(id){
@@ -1411,15 +1472,17 @@ const daysSoFar = () => withList(() => ALL_DAYS.filter(d => d <= TODAY).map(d =>
   const st = dayStatus(d);
   return d === TODAY && st !== 'full' ? 'free' : st;
 }));
-/* The same for another semester. Counted once, until that semester or the day changes. */
-function daysOf(r){
-  if (r.days) return r.days;
+/* Works something out for another semester, without opening it. */
+function inRow(r, fn){
   const was = [SETUP, state, drawing];
-  try {
-    state = { ...blankState(), ...r.progress }; useSetup(r.setup); drawing = null;
-    return r.days = daysSoFar();
-  } finally { state = was[1]; useSetup(was[0]); drawing = was[2]; }
+  try { state = { ...blankState(), ...r.progress }; useSetup(r.setup); drawing = null; return fn(); }
+  finally { state = was[1]; useSetup(was[0]); drawing = was[2]; }
 }
+/* Counted once, until that semester or the day changes. */
+const daysOf = r => r.days = r.days || inRow(r, daysSoFar);
+/* Finished tasks and all tasks, over every semester. */
+const allTime = () => rows.map(r => r === row ? [totalDone(), allItems().length] : inRow(r, () => [totalDone(), allItems().length]))
+  .reduce(([a, b], [done, total]) => [a + done, b + total], [0, 0]);
 const allDaysSoFar = () => [...rows.filter(r => r !== row && r.setup.start < SETUP.start).flatMap(daysOf), ...daysSoFar()];
 const counted = st => st !== 'free' && st !== 'brk';
 function streak(){
@@ -1457,31 +1520,33 @@ function calendarText({ uid, name, about, day, time, link }, now = new Date()){
   const from = Date.parse(time ? `${day}T${time.start}Z` : day), to = from + (time ? (time.minutes || 60)*60000 : 86400000);
   const when = ms => time ? ':' + stamp(ms).slice(0,15) : ';VALUE=DATE:' + stamp(ms).slice(0,8);
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Semester tracker//EN', 'BEGIN:VEVENT',
-    `UID:${text(uid)}@semester-tracker`, `DTSTAMP:${stamp(now)}`, `DTSTART${when(from)}`, `DTEND${when(to)}`,
+    `UID:${text(uid)}@semester-tracker`, `DTSTAMP:${stamp(now)}`, `SEQUENCE:${Math.floor(now/1000)}`, `DTSTART${when(from)}`, `DTEND${when(to)}`,
     `SUMMARY:${text(name)}`, `DESCRIPTION:${text(about)}`,
     ...(link ? [`URL:${href(link).replace(/[\s\x00-\x1f\x7f]/g, encodeURIComponent)}`] : []),
     'END:VEVENT', 'END:VCALENDAR'].map(l => fold(l) + '\r\n').join('');
 }
 function sendToCalendar(id){
   const a = allItems().find(x => x.id === id); if (!a) return;
-  download(`${slug(a.x) || 'task'}-${a.d}.ics`, 'text/calendar;charset=utf-8', calendarText({ uid:`${row.id}|${a.id}`, name:a.x,
+  download(`${slug(a.x) || 'task'}-${a.d}.ics`, 'text/calendar;charset=utf-8', calendarText({ uid:`${row.id}|${state.sent[a.id] || a.id}`, name:a.x,
     about:`Class: ${className(a.c)}\nType: ${(TYPES[a.t] || TYPES[otherType()]).label}`, day:a.d, time:timeOf(a), link:state.links[a.id] }));
 }
 
 /* ================= pieces ================= */
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
 
+const BIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
 function itemHTML(a){
   const ty = TYPES[a.t] || TYPES[otherType()];
   const done = isDone(a.id);
   const url = state.links[a.id] || '';
   const time = timeOf(a), when = time ? esc(timeText(time)) : '', tm = when && `<span class="tm">${when}</span>`;
   const label = url
-    ? `<a class="t" href="${esc(href(url))}" target="_blank" rel="noopener">${tm}${esc(a.x)}</a>`
-    : `<span class="t">${tm}${esc(a.x)}</span>`;
+    ? `<a class="t" href="${esc(href(url))}" target="_blank" rel="noopener">${esc(a.x)}${tm}</a>`
+    : `<span class="t">${esc(a.x)}${tm}</span>`;
   return `<div class="item ${a.t} ${done?'done':''}" style="--ib:${ty.bg};--if:${ty.fg};--ibd:${ty.bd}" data-open="${esc(a.id)}" tabindex="0" role="group" aria-label="${esc(a.x)}${when && `, ${when}`}, press Enter to edit">
     <button class="box ${done?'on':''}" data-toggle="${esc(a.id)}" role="checkbox" aria-checked="${done}" aria-label="Done: ${esc(a.x)}">${CHECK}</button>
     ${label}${url?'<span class="lk">↗</span>':''}
+    <button class="bin" data-bin="${esc(a.id)}" aria-label="Delete ${esc(a.x)}">${BIN}</button>
   </div>`;
 }
 function weekBlock(wi, label){
@@ -1498,15 +1563,12 @@ function weekBlock(wi, label){
       <div class="dbar"><i class="${full?'all':''}" style="width:${dp.total?Math.round(dp.done/dp.total*100):0}%"></i></div></div>`;
   });
   CLASSES.forEach(c => {
-    const syl = state.syllabi[c.id];
     g += `<div class="cls" style="--c:${c.color}" title="${esc(c.full)}"><button data-row="${c.id}" aria-label="Edit class ${esc(c.name)}"><b>${esc(c.name)}</b></button>${
-      c.pdf ? `<button class="pdf" data-pdf-view="${c.id}">syllabus ↗</button>` : ''}${
-      syl || c.pdf ? `${syl ? `<a href="${esc(href(syl))}" target="_blank" rel="noopener">${c.pdf ? 'web link' : 'syllabus'} ↗</a> ` : ''}<a href="#" data-row="${c.id}" aria-label="Edit syllabus link">edit</a>`
-          : `<a href="#" data-row="${c.id}">+ syllabus</a>`}</div>`;
+      c.pdf ? `<button class="pdf" data-pdf-view="${c.id}">syllabus ↗</button>` : `<a href="#" data-row="${c.id}">+ syllabus</a>`}</div>`;
     w.days.forEach(d => {
       const dp = prog([d]);
       const full = dp.total && dp.done === dp.total;
-      g += `<div class="cell ${d===TODAY?'now':''} ${BREAKS[d]?'brk':''} ${full?'cleared':''}" data-cellday="${d}">${
+      g += `<div class="cell ${d===TODAY?'now':''} ${BREAKS[d]?'brk':''} ${full?'cleared':''}" data-cellday="${d}" data-cls="${c.id}">${
         itemsOn(d, c.id).map(itemHTML).join('')}<button class="add" data-add="${c.id}|${d}" aria-label="Add to ${esc(c.name)}, ${DAY_LABEL[d]}">+</button></div>`;
     });
   });
@@ -1521,7 +1583,7 @@ function weekBlock(wi, label){
       <em>${BREAKS[d] ? esc(BREAKS[d]) : (dp.total ? `${dp.total-dp.done} left` : 'nothing due')}</em></div>
       <div class="dbar"><i class="${full?'all':''}" style="width:${dp.total?Math.round(dp.done/dp.total*100):0}%"></i></div></div>`;
     groups.forEach(({c,list}) => {
-      m += `<div class="dayrow"><div class="rail" style="--c:${c.color}"></div><div class="items">
+      m += `<div class="dayrow" data-cls="${c.id}"><div class="rail" style="--c:${c.color}"></div><div class="items">
         <div class="cname"><button data-row="${c.id}" aria-label="Edit class ${esc(c.name)}">${esc(c.name)}</button></div>${list.map(itemHTML).join('')}
         <button class="add" data-add="${c.id}|${d}">+ add</button></div></div>`;
     });
@@ -1770,10 +1832,7 @@ function statsPage(){
   const lastDay = ALL_DAYS[ALL_DAYS.length-1];
   const daysLeft = Math.max(0, Math.round((D(lastDay) - D(TODAY < SETUP.start ? SETUP.start : TODAY)) / 86400000));
 
-  const nextExam = items
-    .filter(a => a.t === 'exam' && a.d >= TODAY && !isDone(a.id))
-    .sort((a,b) => a.d < b.d ? -1 : 1)[0];
-  const nextExamDays = nextExam ? Math.round((D(nextExam.d) - D(TODAY)) / 86400000) : null;
+  const [everDone, everTotal] = allTime();
 
   const trackedDays = ALL_DAYS.filter(d => !BREAKS[d]).length;
   const avgPerDay = (all.total / Math.max(trackedDays,1)).toFixed(1);
@@ -1805,8 +1864,8 @@ function statsPage(){
       <div class="note">fully cleared start to finish</div></div>
     <div class="card"><h3>Days left in semester</h3><div class="big">${daysLeft}</div>
       <div class="note">through ${fmt(lastDay)}</div></div>
-    <div class="card"><h3>Next exam</h3><div class="big" style="font-size:${nextExam?22:27}px">${nextExam ? esc(clsOf(nextExam.c).name) : '—'}</div>
-      <div class="note">${nextExam ? `${nextExamDays===0?'today':nextExamDays===1?'tomorrow':`in ${nextExamDays} days`} · ${fmt(nextExam.d)}` : 'none scheduled'}</div></div>
+    <div class="card"><h3>All-time assignments</h3><div class="big">${everDone}</div>
+      <div class="note">of ${everTotal} · ${rows.length} semester${rows.length === 1 ? '' : 's'}</div></div>
     <div class="card"><h3>Avg per day</h3><div class="big">${avgPerDay}</div>
       <div class="note">across ${trackedDays} class days</div></div>
   </div>
@@ -1959,32 +2018,73 @@ function draw(){
 /* ================= modals ================= */
 /* Whatever sits behind a form or notice can't be clicked or reached by keyboard. */
 function lockBehind(){
-  $('#overlay').inert = !!$('#notice').innerHTML;
+  $('#calBox').inert = !!$('#notice').innerHTML;
+  $('#overlay').inert = !!($('#calBox').innerHTML || $('#notice').innerHTML);
   $('#app').inert = !!($('#overlay').innerHTML || $('#notice').innerHTML);
 }
 let openedFrom = null;      // task to return to when a form was opened by keyboard
 const closeModal = () => {
-  $('#overlay').innerHTML = '';
+  $('#overlay').innerHTML = $('#calBox').innerHTML = '';
   lockBehind();
   if (openedFrom) { focusItem('open', openedFrom); openedFrom = null; }
 };
+/* A dropdown that looks like the semester menu. A hidden input with the id holds the choice. Option text is already escaped. */
+function dropdown(id, label, options, now){
+  const [value, text] = options.find(o => o[0] === now) || options[0] || ['', 'Nothing to choose'];
+  return `<div class="f"><label>${label}</label><details class="pick"><summary aria-label="${label}: ${text}">${text}</summary><div class="semlist">${
+    options.map(o => `<button type="button" data-pick="${o[0]}" ${o[0] === value ? 'class="on" aria-current="true"' : ''}>${o[1]}</button>`).join('')
+    }</div></details><input type="hidden" id="${id}" data-label="${label}" value="${value}"></div>`;
+}
+function choose(input, value){
+  const box = input.previousElementSibling, title = box.querySelector('summary');
+  input.value = value;
+  box.querySelectorAll('[data-pick]').forEach(b => {
+    const on = b.dataset.pick === value;
+    b.classList.toggle('on', on);
+    on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current');
+    if (on) { title.textContent = b.textContent; title.setAttribute('aria-label', `${input.dataset.label}: ${b.textContent}`); }
+  });
+}
+const closePicks = keep => document.querySelectorAll('.pick[open]').forEach(p => { if (p !== keep) p.open = false; });
+const classOptions = () => CLASSES.map(c => [c.id, esc(c.name)]);
+const typeOptions = () => Object.entries(TYPES).map(([k, v]) => [k, esc(v.label)]);
+const dayOptions = () => ALL_DAYS.map(d => [d, DAY_LABEL[d] + (BREAKS[d] ? ' · ' + esc(BREAKS[d]) : '')]);
 function modal(html){
   $('#overlay').innerHTML = `<div class="scrim" data-scrim><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
   lockBehind();
   $('#overlay').querySelectorAll('.f label').forEach(l => {
-    const field = l.parentElement.querySelector('input,select'); if (field) l.htmlFor = field.id;
+    const field = l.parentElement.querySelector('input:not([type=hidden])'); if (field) l.htmlFor = field.id;
   });
-  const f = $('#overlay').querySelector('input:not([hidden]),select,button'); if (f) f.focus();
+  const first = s => $('#overlay').querySelector(s);
+  const f = first('.f input:not([hidden]):not([type=hidden]),.f summary') || first('input:not([hidden]),button'); if (f) f.focus();     // a field before a button like Delete
 }
-const timeFields = t => `<div class="f"><label>Start time (optional)</label><input id="mst" type="time" value="${t ? esc(t.start) : ''}"></div>
-    <div class="f"><label>Length in minutes (optional)</label><input id="mlen" type="number" inputmode="numeric" min="1" max="1440" value="${t && t.minutes ? esc(t.minutes) : ''}"></div>`;
+/* Opens on top of the Add or Edit form, which keeps whatever was typed. No id means a new task. */
+function calendarModal(id){
+  const a = id && allItems().find(x => x.id === id), t = a && timeOf(a), sent = id && state.sent[id], title = sent ? 'Change time' : 'Add to calendar';
+  if (id && !a) { toast(GONE); return; }
+  $('#calBox').innerHTML = `<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="${title}">
+    <h3>${title}</h3>
+    <div class="f"><label for="mst">Start time (optional)</label><input id="mst" type="time" value="${t ? esc(t.start) : ''}"></div>
+    <div class="f"><label for="mlen">Length in minutes (optional)</label><input id="mlen" type="number" inputmode="numeric" min="1" max="1440" value="${t && t.minutes ? esc(t.minutes) : ''}"></div>
+    <div class="hint">${sent ? 'Saves the task and downloads a new file to open in your calendar app. If that adds a second event, delete the old one.'
+      : 'Saves the task and downloads a file to open in your calendar app. With no start time it is all day, and with no length it is one hour. A weekly task sends only this one day. Later changes here do not reach your calendar.'}</div>
+    <p class="formerr" id="calErr" role="alert"></p>
+    <div class="mrow"><button class="btn sec" data-cal-close style="margin-left:auto">Cancel</button><button class="btn" data-cal-add="${id ? esc(id) : ''}">${sent ? 'Save' : 'Add'}</button></div></div></div>`;
+  lockBehind();
+  $('#mst').focus();
+}
+function closeCalendar(){
+  $('#calBox').innerHTML = '';
+  lockBehind();
+  const b = $('#overlay').querySelector('[data-cal]'); if (b) b.focus();
+}
 /* Returns the time, null if there is none, or undefined after showing what is wrong. */
 function readTime(){
-  const at = $('#mst'), len = $('#mlen'), half = i => i.validity && i.validity.badInput;
+  const at = $('#mst'), len = $('#mlen'), half = i => i.validity && i.validity.badInput, say = text => { $('#calErr').textContent = text; };
   const time = { start:at.value, ...(len.value && { minutes:Number(len.value) }) };
-  if (half(at)) formError('Finish the start time, or clear it.');
-  else if (half(len) || (len.value && !timeOk({ start:'00:00', minutes:time.minutes }))) formError('The length must be whole minutes, from 1 to 1440.');
-  else if (len.value && !at.value) formError('Add a start time, or clear the length.');
+  if (half(at)) say('Finish the start time, or clear it.');
+  else if (half(len) || (len.value && !timeOk({ start:'00:00', minutes:time.minutes }))) say('The length must be whole minutes, from 1 to 1440.');
+  else if (len.value && !at.value) say('Add a start time, or clear the length.');
   else return at.value ? time : null;
 }
 function addModal(cls,date){
@@ -1994,15 +2094,14 @@ function addModal(cls,date){
   const defaultType = cls === 'other' ? otherType() : Object.keys(TYPES)[0];
   modal(`<h3>Add assignment</h3>
     <div class="f"><label>What is it</label><input id="mx" placeholder="e.g. Problem set 3" autocomplete="off"></div>
-    <div class="f"><label>Row</label><select id="mc">${CLASSES.map(c=>`<option value="${c.id}" ${c.id===cls?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
-    <div class="f"><label>Day</label><select id="md">${ALL_DAYS.map(d=>`<option value="${d}" ${d===date?'selected':''}>${DAY_LABEL[d]}${BREAKS[d]?' · '+esc(BREAKS[d]):''}</option>`).join('')}</select></div>
-    <div class="f"><label>Type</label><select id="mt">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===defaultType?'selected':''}>${esc(v.label)}</option>`).join('')}</select></div>
-    <div class="f"><label>Link (optional)</label><input id="mu" placeholder="https://..." autocomplete="off"></div>
-    <div class="hint">With a link, the assignment text becomes clickable.</div>
-    ${timeFields()}
-    <div class="picks"><label><input type="checkbox" id="mcal"> Also add to my calendar</label></div>
-    <div class="hint">Downloads a file to open in your calendar app. With no start time it is all day, and with no length it is one hour.</div>${ERR}
-    <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Cancel</button><button class="btn" data-save-add>Add</button></div>`);
+    ${dropdown('mc', 'Row', classOptions(), cls)}
+    ${dropdown('mt', 'Type', typeOptions(), defaultType)}
+    ${dropdown('md', 'Day', dayOptions(), date)}
+    <div class="f repeatrow">
+      <div><label style="margin:0 0 2px">Repeats weekly</label><div class="hint" style="margin:0">On the same day every week, until the semester ends</div></div>
+      <button type="button" class="switch" id="mrep" data-repeat-new role="switch" aria-label="Repeats weekly" aria-checked="false"><span class="knob"></span></button>
+    </div>${ERR}
+    <div class="mrow"><button class="btn sec" data-cal="" style="margin-right:auto">Add to calendar</button><button class="btn sec" data-close>Cancel</button><button class="btn" data-save-add>Add</button></div>`);
 }
 function editModal(id){
   const a = allItems().find(x => x.id === id); if (!a) return;
@@ -2011,22 +2110,19 @@ function editModal(id){
   const repeatNote = a.tpl
     ? `Repeats every ${WEEKDAY_FULL[wd]}`
     : `Turn on to repeat every ${WEEKDAY_FULL[wd]}`;
-  modal(`<h3>Edit</h3>
+  modal(`<div class="mhd"><h3>Edit</h3><button class="btn del" data-remove="${esc(id)}">Delete</button></div>
     <div class="f"><label>What is it</label><input id="mx" value="${esc(a.x)}" autocomplete="off"></div>
-    <div class="f"><label>Link</label><input id="mu" value="${esc(state.links[id]||'')}" placeholder="https://..." autocomplete="off"></div>
-    ${timeFields(timeOf(a))}
-    <div class="f"><label>Class row</label><select id="mrc">${CLASSES.map(c=>`<option value="${c.id}" ${c.id===a.c?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
-    <div class="f"><label>Type</label><select id="mrt">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===a.t?'selected':''}>${esc(v.label)}</option>`).join('')}</select></div>
+    ${dropdown('mrc', 'Class row', classOptions(), a.c)}
+    ${dropdown('mrt', 'Type', typeOptions(), a.t)}
     <div class="hint">Changing either one keeps the assignment's checkmark and its place in your streak.</div>
-    <div class="f"><label>Move to</label><select id="mmove">${ALL_DAYS.map(d=>`<option value="${d}" ${d===cur?'selected':''}>${DAY_LABEL[d]}${BREAKS[d]?' · '+esc(BREAKS[d]):''}</option>`).join('')}</select></div>
+    ${dropdown('mmove', 'Move to', dayOptions(), cur)}
     <div class="f repeatrow">
       <div><label style="margin:0 0 2px">Repeats weekly</label><div class="hint" style="margin:0">${repeatNote}</div></div>
       <button type="button" class="switch ${a.tpl?'on':''}" data-repeat-toggle="${esc(id)}" role="switch" aria-label="Repeats weekly" aria-checked="${a.tpl?'true':'false'}"><span class="knob"></span></button>
     </div>
-    <div class="f"><button class="btn sec" data-calendar="${esc(id)}">Save and add to my calendar</button></div>
-    <div class="hint">Downloads a file for this day only, to open in your calendar app. Later changes here do not reach your calendar.</div>${ERR}
-    <div class="mrow"><button class="btn del" data-remove="${esc(id)}">Delete</button>
-      <button class="btn sec" data-close>Cancel</button><button class="btn" data-save-edit="${esc(id)}">Save</button></div>`);
+    ${ERR}
+    <div class="mrow"><button class="btn sec" data-cal="${esc(id)}">${state.sent[id] ? 'Change time' : 'Add to calendar'}</button>
+      <button class="btn sec" data-close style="margin-left:auto">Cancel</button><button class="btn" data-save-edit="${esc(id)}">Save</button></div>`);
 }
 /* ---------- semester forms ---------- */
 const formError = text => { $('#ferr').textContent = text; };
@@ -2129,26 +2225,44 @@ function saveSemester(){
   if (ok) { ui.tab = Math.min(ui.tab, WEEKS.length-1); render(); closeModal(); toast('Semester saved'); }
 }
 
+/* Days in a row with the same name show as one break. Each day is still saved on its own. */
+function breakRuns(){
+  const runs = [];
+  Object.keys(BREAKS).sort().forEach(d => {
+    const last = runs[runs.length-1];
+    if (last && last.name === BREAKS[d] && (d === addD(last.to, 1) || (d === addD(last.to, 2) && D(d).getDay() === 0))) last.to = d;     // Saturdays are not shown
+    else runs.push({ from:d, to:d, name:BREAKS[d] });
+  });
+  return runs;
+}
+const daysText = (from, to) => from === to ? DAY_LABEL[from] || fmt(from) : `${fmt(from)} – ${fmt(to)}`;
 function breaksModal(){
+  const limits = `type="date" min="${SETUP.start}" max="${lastDayOf(SETUP)}"`;
   modal(`<h3>Breaks</h3>
-    ${Object.keys(BREAKS).sort().map(d => `<div class="listrow"><span class="l">${DAY_LABEL[d] || fmt(d)} · ${esc(BREAKS[d])}</span>
-      <button class="mini" data-break-remove="${d}" aria-label="Remove the break on ${fmt(d)}">Remove</button></div>`).join('') || '<div class="setempty">No breaks yet.</div>'}
-    <div class="f" style="margin-top:14px"><label>Day</label><input id="bd" type="date" min="${SETUP.start}" max="${lastDayOf(SETUP)}"></div>
-    <div class="f"><label>Name</label><input id="bn" placeholder="e.g. Spring break" maxlength="40" autocomplete="off"></div>
-    <div class="hint">A break hides that day's weekly repeats. Ones you finished or moved are kept.</div>${ERR}
+    ${breakRuns().map(b => `<div class="listrow"><span class="l">${daysText(b.from, b.to)} · ${esc(b.name)}</span>
+      <button class="mini" data-break-remove="${b.from}|${b.to}" aria-label="Remove the break ${daysText(b.from, b.to)}">Remove</button></div>`).join('') || '<div class="setempty">No breaks yet.</div>'}
+    <div class="f" style="margin-top:14px"><label>Name</label><input id="bn" placeholder="e.g. Spring break" maxlength="40" autocomplete="off"></div>
+    <div class="two"><div class="f"><label>First day</label><input id="bd" ${limits}></div>
+      <div class="f"><label>Last day</label><input id="be" ${limits}></div></div>
+    <div class="hint">For a single day, leave the last day blank. A break hides weekly repeats on those days. Ones you finished or moved are kept.</div>${ERR}
     <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Done</button><button class="btn" data-break-add>Add break</button></div>`);
 }
 function addBreak(){
-  const d = $('#bd').value, name = $('#bn').value.trim();
-  if (!d || !name) { formError('Choose a day and give the break a name.'); return; }
-  if (!ALL_DAYS.includes(d)) { formError(D(d).getDay() === 6 ? 'The tracker does not show Saturdays.' : 'That day is not in this semester.'); return; }
+  const name = $('#bn').value.trim(), from = $('#bd').value, last = $('#be'), to = last.value || from;
+  if (!from || !name) { formError('Give the break a name and choose its first day.'); return; }
+  if (last.validity && last.validity.badInput) { formError('Finish the last day, or clear it.'); return; }
+  if (to < from) { formError('The last day is before the first day.'); return; }
+  if (from < SETUP.start || to > lastDayOf(SETUP)) { formError(from === to ? 'That day is not in this semester.' : 'Those days are not all in this semester.'); return; }
+  const days = ALL_DAYS.filter(d => d >= from && d <= to);
+  if (!days.length) { formError('The tracker does not show Saturdays.'); return; }
   if (attempt(() => {
-    allItems().filter(a => isRepeat(a.id) && a.id.endsWith('|' + d) && (isDone(a.id) || state.moved[a.id])).forEach(a => makeOwn(a));
-    SETUP.breaks[d] = name;
-  }, askIfEffect(`Marking ${fmt(d)} as a break also changes:`))) breaksModal();
+    allItems().filter(a => isRepeat(a.id) && days.includes(a.id.split('|')[4]) && (isDone(a.id) || state.moved[a.id])).forEach(a => makeOwn(a));
+    days.forEach(d => { SETUP.breaks[d] = name; });
+  }, askIfEffect(`Marking ${daysText(from, to)} as a break also changes:`))) breaksModal();
 }
-function removeBreak(d){
-  if (attempt(() => keepPast(() => delete SETUP.breaks[d]), askIfEffect(`Removing the break on ${fmt(d)} also changes:`))) breaksModal();
+function removeBreak(from, to = from){
+  if (attempt(() => keepPast(() => Object.keys(SETUP.breaks).filter(d => d >= from && d <= to).forEach(d => delete SETUP.breaks[d])),
+    askIfEffect(`Removing the break ${daysText(from, to)} also changes:`))) breaksModal();
 }
 
 /* ---------- class rows ---------- */
@@ -2158,8 +2272,7 @@ function classesModal(){
   modal(`<h3>Classes</h3>
     ${CLASSES.map((c, i) => `<div class="listrow"><span class="swdot" style="--c:${c.color}"></span>
       <button class="l" data-row="${c.id}" aria-label="Edit ${esc(c.name)}">${esc(c.name)}</button>
-      ${c.pdf ? `<button class="mini" data-pdf-view="${c.id}" aria-label="Open the syllabus for ${esc(c.name)}">Syllabus</button>`
-        : state.syllabi[c.id] ? `<a class="mini" href="${esc(href(state.syllabi[c.id]))}" target="_blank" rel="noopener" aria-label="Open the syllabus for ${esc(c.name)}">Syllabus</a>` : ''}
+      ${c.pdf ? `<button class="mini" data-pdf-view="${c.id}" aria-label="Open the syllabus for ${esc(c.name)}">Syllabus</button>` : ''}
       <button class="mini" data-shift="${c.id}|-1" ${i ? '' : 'disabled'} aria-label="Move ${esc(c.name)} up">↑</button>
       <button class="mini" data-shift="${c.id}|1" ${i < CLASSES.length-1 ? '' : 'disabled'} aria-label="Move ${esc(c.name)} down">↓</button></div>`).join('') || '<div class="setempty">No classes yet.</div>'}
     <div class="backuprow"><button class="btn" data-row="">Add class</button>${importSource() ? '<button class="btn sec" data-import>Import classes</button>' : ''}
@@ -2174,16 +2287,18 @@ function colorPicks(current, used){
 }
 function rowModal(id){
   const c = CLASSES.find(x => x.id === id);
+  newPdf = null;
   modal(`<h3>${c ? 'Edit class' : 'Add class'}</h3>
     <div class="f"><label>Name</label><input id="rn" value="${c ? esc(c.name) : ''}" placeholder="e.g. Biology" maxlength="40" autocomplete="off"></div>
     ${colorPicks(c && c.color, CLASSES.map(x => x.color))}
-    <div class="f"><label>Syllabus link (optional)</label><input id="ru" value="${c ? esc(state.syllabi[id] || '') : ''}" placeholder="https://..." autocomplete="off"></div>
     <div class="f" id="pdfBox">${pdfBox(c)}</div>${ERR}
     <div class="mrow">${c ? `<button class="btn del" data-row-delete="${id}">Delete</button>` : '<span style="margin-right:auto"></span>'}
       <button class="btn sec" data-close>Cancel</button><button class="btn" data-row-save="${c ? id : ''}">${c ? 'Save' : 'Add'}</button></div>`);
 }
+let fromList = false;       // was the open class form reached from the Classes list in Settings?
+const afterClass = () => fromList ? classesModal() : closeModal();
 const newLadder = title => ({ title, tiers:NEW_TIERS });
-function saveRow(id, { name, color, url }){
+function saveRow(id, { name, color }){
   const L = SETUP.achievements.ladder;
   let c = CLASSES.find(x => x.id === id);
   if (id && !c) return false;                       // deleted on another device
@@ -2196,9 +2311,8 @@ function saveRow(id, { name, color, url }){
     if (c.name !== name) c.full = name;
     Object.assign(c, { name, color });
   }
-  url ? state.syllabi[c.id] = url : delete state.syllabi[c.id];
   applySetup(SETUP);
-  return true;
+  return c.id;
 }
 function shiftRow(id, by){
   const i = CLASSES.findIndex(c => c.id === id), j = i + by;
@@ -2235,8 +2349,8 @@ function removeTasks(id){
   const gone = new Set([...allItems().filter(a => a.c === id), ...rawItems().filter(a => a.c === id)].map(a => a.id));
   const dropped = new Set([...gone].filter(i => !isRepeat(i) || own(i)));
   gone.forEach(i => { if (!dropped.has(i)) state.removed[i] = 1; });     // one week of another class's repeat
-  ['done','links','moved','recat','times'].forEach(k => gone.forEach(i => delete state[k][i]));
-  ['removed','times'].forEach(k => Object.keys(state[k]).filter(i => dropped.has(i) || (isRepeat(i) && own(i))).forEach(i => delete state[k][i]));
+  ['done','links','moved','recat','times','sent'].forEach(k => gone.forEach(i => delete state[k][i]));
+  ['removed','times','sent'].forEach(k => Object.keys(state[k]).filter(i => dropped.has(i) || (isRepeat(i) && own(i))).forEach(i => delete state[k][i]));
   state.custom = state.custom.filter(a => !gone.has(a.id));
   SETUP.assignments = SETUP.assignments.filter(a => !gone.has(a.id));
   dropRepeats(state.template, c => c === id);
@@ -2248,7 +2362,6 @@ function moveTasks(id, to){
 }
 function removeRow(id, to){
   to ? moveTasks(id, to) : removeTasks(id);
-  delete state.syllabi[id];
   ACHIEVEMENTS.filter(a => a.cat === 'class' && (a.c === id || a.id.startsWith(`c_${id}_`))).forEach(a => delete state.claimed[a.id]);
   SETUP.classes = CLASSES.filter(c => c.id !== id);
   delete SETUP.achievements.ladder[id];
@@ -2259,7 +2372,7 @@ function replaceRowModal(id){
   if (!c) { toast(GONE); return; }
   if (!n || !others.length) { deleteRow(id); return; }
   modal(`<h3>Delete ${esc(c.name)}</h3>
-    <div class="f"><label>What should happen to its ${n} task${n === 1 ? '' : 's'}?</label><select id="rto">${others.map(o => `<option value="${o.id}">Move to ${esc(o.name)}</option>`).join('')}<option value="">Delete them too</option></select></div>
+    ${dropdown('rto', `What should happen to its ${n} task${n === 1 ? '' : 's'}?`, [...others.map(o => [o.id, `Move to ${esc(o.name)}`]), ['', 'Delete them too']])}
     <div class="hint">Moving keeps checkmarks, links, days, times and weekly repeats.</div>
     <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Cancel</button><button class="btn" data-row-replace="${id}">Next</button></div>`);
 }
@@ -2271,7 +2384,7 @@ function deleteRow(id, to){
   const pdf = c.pdf ? `\n\nIts syllabus PDF is deleted too, and a backup can't bring it back.` : '';
   if (attempt(() => removeRow(id, to), effect => confirm(`Delete ${what}?\n${effect || '\nYour coins and streak stay the same.'}${pdf}\n\nA backup downloads first.`), true)) {
     if (c.pdf) spare.push(c.pdf.path);
-    classesModal(); toast(`${c.name} deleted`);
+    afterClass(); toast(`${c.name} deleted`);
   }
 }
 
@@ -2310,7 +2423,7 @@ function replaceTypeModal(id){
   if (!others.length) { formError('A semester needs at least one type.'); return; }
   if (!n) { deleteType(id, otherType(others)); return; }
   modal(`<h3>Remove ${esc(TYPES[id].label)}</h3>
-    <div class="f"><label>Change its ${n} task${n === 1 ? '' : 's'} to</label><select id="tto">${others.map(k => `<option value="${k}" ${k === otherType(others) ? 'selected' : ''}>${esc(TYPES[k].label)}</option>`).join('')}</select></div>
+    ${dropdown('tto', `Change its ${n} task${n === 1 ? '' : 's'} to`, others.map(k => [k, esc(TYPES[k].label)]), otherType(others))}
     <div class="hint">Checkmarks, links and days stay the same.</div>
     <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Cancel</button><button class="btn" data-type-replace="${id}">Remove</button></div>`);
 }
@@ -2371,6 +2484,20 @@ function moveItem(id, to){
   if (src.custom) src.d = to;
   if (src.d === to) delete state.moved[id]; else state.moved[id] = to;
 }
+function setClass(id, c){
+  const src = rawItems().find(a => a.id === id), own = { ...state.recat[id] }; if (!src) return;
+  if (src.custom) src.c = c;
+  if (src.c === c) delete own.c; else own.c = c;
+  if (Object.keys(own).length) state.recat[id] = own; else delete state.recat[id];
+}
+/* Drops a dragged task on a day, and on a class unless `c` is missing. Returns where it went, or '' if nothing changed. */
+function dropItem(id, to, c){
+  const a = allItems().find(x => x.id === id); if (!a) return '';
+  const newClass = c && c !== a.c, newDay = to !== a.d;       // read first: moving can change `a` itself
+  if (newDay) moveItem(id, to);
+  if (newClass) setClass(id, c);
+  return [newClass && className(c), newDay && (DAY_LABEL[to] || fmt(to))].filter(Boolean).join(', ');
+}
 /* Kept only while it differs from the repeat's own time, so clearing one week leaves the others. */
 function setTime(id, time){
   const of = rawItems().find(a => a.id === id).time || null;
@@ -2383,14 +2510,15 @@ function makeOwn(a, change){
   n.id = 'c|' + makeId(n) + '|' + Date.now().toString(36) + state.custom.length.toString(36);
   if (state.done[a.id]) state.done[n.id] = 1;
   if (state.links[a.id]) state.links[n.id] = state.links[a.id];
+  if (state.sent[a.id]) state.sent[n.id] = state.sent[a.id];
   if (timeOf(a)) state.times[n.id] = timeOf(a);
-  ['done','links','moved','recat','times'].forEach(k => delete state[k][a.id]);
+  ['done','links','moved','recat','times','sent'].forEach(k => delete state[k][a.id]);
   state.removed[a.id] = 1;
   state.custom.push(n);
   return n.id;
 }
 /* Returns the item's id, which a rename can change, or false if it is gone, e.g. deleted on another device. */
-function saveEdit(id, { x, u, c, t, d, time = null }){
+function saveEdit(id, { x, c, t, d, time }){
   const src = rawItems().find(a => a.id === id);
   if (!src || state.removed[id]) return false;
   if (!src.custom && x && x !== src.x) id = makeOwn(src, { x, c, t, d });
@@ -2401,8 +2529,7 @@ function saveEdit(id, { x, u, c, t, d, time = null }){
       state.recat[id] = { ...(c !== src.c && { c }), ...(t !== src.t && { t }) };
     moveItem(id, d);
   }
-  u ? state.links[id] = u : delete state.links[id];
-  setTime(id, time);
+  if (time !== undefined) setTime(id, time);          // otherwise it keeps the one it has
   return id;
 }
 /* A repeat never fills in weeks that have already gone by. */
@@ -2416,6 +2543,7 @@ function repeatProblem(a){
 }
 /* Repeats keep a first and last day instead of being deleted, so past weeks and
    their checkmarks stay put and no id is ever handed to a different task. */
+/* Returns the id this day's task has afterwards. */
 function toggleRepeat(a){
   if (a.tpl){
     const [, cls, wd, k, date] = a.id.split('|');
@@ -2423,33 +2551,71 @@ function toggleRepeat(a){
     /* Later weeks go away, except work already finished, which becomes ordinary tasks. */
     allItems().filter(i => i.id.startsWith(series) && i.id.slice(series.length) > date && isDone(i.id)).forEach(i => makeOwn(i));
     state.template[cls][wd][k].until = date;
-    return;
+    return a.id;
   }
   const wd = weekdayKeyOf(a.d), from = repeatStart(a);
   const byDay = state.template[a.c] = state.template[a.c] || {};
   const list = byDay[wd] = byDay[wd] || [];
   const series = `tpl|${a.c}|${wd}|${list.length}|`, newId = series + a.d;
   /* Older versions reused ids, so clear anything left over from a deleted repeat. */
-  ['done','removed','links','moved','recat','times'].forEach(k =>
+  ['done','removed','links','moved','recat','times','sent'].forEach(k =>
     Object.keys(state[k]).filter(i => i.startsWith(series)).forEach(i => delete state[k][i]));
   const time = timeOf(a);
   list.push({ x:a.x, t:a.t, from, ...(time && { time }) });
-  if (from !== a.d) return;                // a past task stays as it was
+  if (from !== a.d) return a.id;                // a past task stays as it was
   if (state.done[a.id]) state.done[newId] = 1;
   if (state.links[a.id]) state.links[newId] = state.links[a.id];
-  ['done','links','moved','recat','times'].forEach(k => delete state[k][a.id]);
+  if (state.sent[a.id]) state.sent[newId] = state.sent[a.id];
+  ['done','links','moved','recat','times','sent'].forEach(k => delete state[k][a.id]);
   if (a.custom) state.custom = state.custom.filter(i => i.id !== a.id);
   else state.removed[a.id] = 1;
+  return newId;
 }
 
 /* The type picked in an open form may have been removed on another device meanwhile. */
 const chosenType = field => TYPES[$(field).value] ? $(field).value : otherType();
+/* Says what is wrong in whichever window is on top. */
+const sayHere = text => { ($('#calBox').innerHTML ? $('#calErr') : $('#ferr')).textContent = text; };
+/* The class picked in an open form may be gone too. A task saved into it would be hidden but still count. */
+function classGone(id){
+  if (CLASSES.some(c => c.id === id)) return false;
+  sayHere('That class was deleted on another device. Choose another one.');
+  return true;
+}
 /* Saves the open Edit form. Returns the task's id, or nothing after saying what is wrong. */
-function saveForm(id){
-  const time = readTime(); if (time === undefined) return;
-  const now = saveEdit(id, { x:$('#mx').value.trim(), u:$('#mu').value.trim(), c:$('#mrc').value, t:chosenType('#mrt'), d:$('#mmove').value, time });
+function saveForm(id, time){
+  if (!allItems().some(a => a.id === id)) { toast(GONE); return; }
+  if (classGone($('#mrc').value)) return;
+  const now = saveEdit(id, { x:$('#mx').value.trim(), c:$('#mrc').value, t:chosenType('#mrt'), d:$('#mmove').value, time });
   if (!now) toast(GONE);
   return now;
+}
+
+/* Does not ask first, because it can be undone. */
+function removeTask(id){
+  const a = allItems().find(x => x.id === id); if (!a) { toast(GONE); return; }
+  state.removed[id] = 1;
+  ['done','links','recat','moved','times','sent'].forEach(k => delete state[k][id]);
+  state.custom = state.custom.filter(x => x.id !== id);
+  save(); closeModal(); render();
+  toast(`Deleted “${a.x}”`, true);
+}
+
+/* Adds the task in the open Add form. Returns its id, or nothing after saying what is missing. */
+function addTask(time){
+  const x = $('#mx').value.trim();
+  if (!x) { formError('Give the assignment a name.'); $('#mx').focus(); return; }
+  if (!$('#mc').value) { toast('Add a class first'); return; }
+  if (classGone($('#mc').value)) return;
+  const a = { c:$('#mc').value, d:$('#md').value, t:chosenType('#mt'), x, custom:true };
+  a.id = 'c|' + makeId(a) + '|' + Date.now().toString(36);
+  const repeats = !!$('#mrep').dataset.on, problem = repeats && repeatProblem(a);
+  if (problem) { sayHere(problem + '.'); return; }
+  if (time) state.times[a.id] = time;
+  state.custom.push(a);
+  if (!repeats) return a.id;
+  toast(`Now repeats every ${WEEKDAY_FULL[weekdayKeyOf(a.d)]}`);
+  return toggleRepeat(a);
 }
 
 /* ================= events ================= */
@@ -2461,16 +2627,31 @@ document.addEventListener('click', e => {
   const T = s => e.target.closest(s);
   let el;
 
+  closePicks(T('.pick summary') && T('.pick'));
+  if ((el = T('[data-pick]'))){
+    const box = el.closest('.pick'), input = box.nextElementSibling;
+    choose(input, el.dataset.pick);
+    /* A new task switched to the Other row gets the Other type, the same as opening the form from there. */
+    if (input.id === 'mc' && input.value === 'other') choose($('#mt'), otherType());
+    box.querySelector('summary').focus();
+    return;
+  }
+  if ((el = T('[data-sem]'))){
+    const id = el.dataset.sem;
+    id === 'new' ? semesterModal(true) : id !== row.id && switchTo(id);
+    return;
+  }
+
   if ((el = T('[data-page]'))) { ui.page = ui.page === el.dataset.page ? null : el.dataset.page; render(); window.scrollTo({top:0}); setTimeout(repositionPets, 60); return; }
   if (T('[data-back]'))       { ui.page = null; render(); setTimeout(repositionPets, 60); return; }
   if (T('[data-home]'))       { ui.page = null; ui.tab = NOW_WEEK; render(); window.scrollTo({top:0}); setTimeout(repositionPets, 60); return; }
   if ((el = T('[data-tab]')))  { ui.tab = +el.dataset.tab; ui.page = null; render(); setTimeout(repositionPets, 60); return; }
   if ((el = T('[data-add]')))  { const [c,d] = el.dataset.add.split('|'); addModal(c,d); return; }
-  if ((el = T('[data-row]')))  { e.preventDefault(); rowModal(el.dataset.row); return; }
+  if ((el = T('[data-row]')))  { e.preventDefault(); fromList = !!T('.modal'); rowModal(el.dataset.row); return; }
   if (T('[data-semester]'))    { semesterModal(false); return; }
   if (T('[data-breaks]'))      { breaksModal(); return; }
   if (T('[data-classes]'))     { classesModal(); return; }
-  if (T('[data-import]'))      { importModal(); return; }
+  if (T('[data-import]'))      { fromList = !!T('.modal'); importModal(); return; }
   if (T('[data-types]'))       { typesModal(); return; }
   if ((el = T('[data-type]'))) { typeModal(el.dataset.type); return; }
   if ((el = T('[data-type-delete]')))  { replaceTypeModal(el.dataset.typeDelete); return; }
@@ -2484,7 +2665,7 @@ document.addEventListener('click', e => {
   }
   if ((el = T('[data-save-semester]'))) { el.dataset.saveSemester ? addSemester() : saveSemester(); return; }
   if (T('[data-break-add]'))   { addBreak(); return; }
-  if ((el = T('[data-break-remove]'))) { removeBreak(el.dataset.breakRemove); return; }
+  if ((el = T('[data-break-remove]'))) { removeBreak(...el.dataset.breakRemove.split('|')); return; }
   if ((el = T('[data-row-delete]'))) { replaceRowModal(el.dataset.rowDelete); return; }
   if ((el = T('[data-row-replace]'))) { deleteRow(el.dataset.rowReplace, $('#rto').value); return; }
   if ((el = T('[data-pdf-view]')))   { viewPdf(el.dataset.pdfView); return; }
@@ -2494,8 +2675,10 @@ document.addEventListener('click', e => {
     const name = $('#rn').value.trim(), id = el.dataset.rowSave;
     if (!name) { formError('Give the class a name.'); return; }
     if (CLASSES.some(c => c.id !== id && sameName(c.name, name))) { formError('Another class already has that name.'); return; }
-    if (!saveRow(id, { name, color:$('[name=rcolor]:checked').value, url:$('#ru').value.trim() })) { toast(GONE); return; }
-    save(); render(); classesModal(); return;
+    const saved = saveRow(id, { name, color:$('[name=rcolor]:checked').value }); if (!saved) { toast(GONE); return; }
+    save(); render();
+    newPdf ? addPdf(saved, newPdf) : afterClass();
+    return;
   }
   if ((el = T('[data-shift]'))){
     const [id, by] = el.dataset.shift.split('|');
@@ -2508,7 +2691,7 @@ document.addEventListener('click', e => {
     const from = importSource(), ids = picked();
     if (!ids.length) { formError('Tick at least one class.'); return; }
     if (from) importInto(SETUP, state, from, ids);
-    applySetup(SETUP); save(); render(); classesModal(); return;
+    applySetup(SETUP); save(); render(); afterClass(); return;
   }
   if (T('[data-clash-ok]')) { clash = []; $('#notice').innerHTML = ''; lockBehind(); return; }
   /* Selecting text and letting go outside the form is not a click outside it. */
@@ -2577,25 +2760,26 @@ document.addEventListener('click', e => {
     }, 1200);
     return;
   }
-  if ((el = T('[data-open]')) && !T('.box') && !T('a')){
+  if ((el = T('[data-open]')) && !T('.box, .bin, a')){
     editModal(el.dataset.open); return;
   }
-  if (T('[data-save-add]')){
-    const x = $('#mx').value.trim(); if (!x) { $('#mx').focus(); return; }
-    if (!$('#mc').value) { toast('Add a class first'); return; }
-    const time = readTime(), toCalendar = $('#mcal').checked; if (time === undefined) return;
-    const a = { c:$('#mc').value, d:$('#md').value, t:chosenType('#mt'), x, custom:true };
-    a.id = 'c|' + makeId(a) + '|' + Date.now().toString(36);
-    const u = $('#mu').value.trim(); if (u) state.links[a.id] = u;
-    if (time) state.times[a.id] = time;
-    state.custom.push(a); save(); closeModal(); render();
-    if (toCalendar) sendToCalendar(a.id);
-    return;
+  if ((el = T('[data-repeat-new]'))){
+    const on = el.dataset.on = el.dataset.on ? '' : '1';
+    el.classList.toggle('on', !!on); el.setAttribute('aria-checked', !!on); formError(''); return;
   }
-  if ((el = T('[data-save-edit], [data-calendar]'))){
-    const id = saveForm(el.dataset.saveEdit || el.dataset.calendar); if (!id) return;
+  if ((el = T('[data-cal]'))){
+    if (!el.dataset.cal && !$('#mx').value.trim()) { formError('Give the assignment a name first.'); $('#mx').focus(); return; }
+    calendarModal(el.dataset.cal); return;
+  }
+  if (T('[data-cal-close]')) { closeCalendar(); return; }
+  if ((el = T('[data-cal-add], [data-save-add], [data-save-edit]'))){
+    const toCalendar = el.dataset.calAdd !== undefined, time = toCalendar ? readTime() : undefined;
+    if (toCalendar && time === undefined) return;
+    const old = el.dataset.calAdd || el.dataset.saveEdit, id = old ? saveForm(old, time) : addTask(time);
+    if (!id) return;
+    if (toCalendar) state.sent[id] = state.sent[id] || id;       // the event keeps its first id, even if the task gets a new one
     save(); closeModal(); render();
-    if (el.dataset.calendar) sendToCalendar(id);
+    if (toCalendar) sendToCalendar(id);
     return;
   }
   if (T('[data-settings]')){ settingsModal(); return; }
@@ -2664,21 +2848,37 @@ document.addEventListener('click', e => {
     toast(a.tpl ? 'Stopped repeating — kept this one and earlier ones' : `Now repeats every ${WEEKDAY_FULL[weekdayKeyOf(a.d)]}`);
     save(); closeModal(); render(); return;
   }
-  if ((el = T('[data-remove]'))){
-    const id = el.dataset.remove;
-    if (attempt(() => {
-      state.removed[id] = 1; delete state.done[id]; delete state.links[id];
-      delete state.recat[id]; delete state.moved[id]; delete state.times[id];
-      state.custom = state.custom.filter(a => a.id !== id);
-    }, (effect, coinsChange) => !coinsChange || confirm(`Delete this task?\n${effect}`))) closeModal();
-    return;
-  }
+  if ((el = T('[data-remove]'))) { removeTask(el.dataset.remove); return; }
+  if ((el = T('[data-bin]'))) { removeTask(el.dataset.bin); return; }
+  if (T('[data-undo]')) { undo(); return; }
 });
 document.addEventListener('submit', e => { if (e.target.id === 'signIn') { e.preventDefault(); signIn(e.target); } });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !$('#overlay').hidden && !uploading) closeModal();
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z'){
+    if (e.target.matches('input:not([type=checkbox]):not([type=radio]),textarea') || !row || $('#app').hidden) return;     // typing has its own undo
+    e.preventDefault();
+    undo(); return;
+  }
+  const open = document.querySelector('.pick[open]'), pick = e.target.closest('.pick');
+  if (e.key === 'Escape' && open) { open.open = false; open.querySelector('summary').focus(); return; }
+  if (pick && (e.key === 'ArrowDown' || e.key === 'ArrowUp')){
+    e.preventDefault(); pick.open = true;
+    const all = [...pick.querySelectorAll('.semlist button')], at = all.indexOf(e.target);
+    const to = at < 0 ? all.findIndex(b => b.classList.contains('on')) : at + (e.key === 'ArrowDown' ? 1 : -1);
+    if (all.length) all[Math.min(Math.max(to, 0), all.length - 1)].focus();
+    return;
+  }
+  if (e.key === 'Escape' && !$('#overlay').hidden && !uploading) $('#calBox').innerHTML ? closeCalendar() : closeModal();
   if (e.key === 'Enter' && e.target.matches('[data-open]')) { e.preventDefault(); editModal(e.target.dataset.open); openedFrom = e.target.dataset.open; }
 });
+document.addEventListener('focusin', e => closePicks(e.target.closest('.pick')));
+/* A long list opens at the current choice, and in view. `toggle` does not bubble, so this listens on the way down. */
+document.addEventListener('toggle', e => {
+  if (!e.target.matches('.pick[open]')) return;
+  const list = e.target.querySelector('.semlist'), on = list.querySelector('.on');
+  if (on) list.scrollTop = on.offsetTop - list.clientHeight / 2;
+  list.scrollIntoView({ block:'nearest' });
+}, true);
 document.addEventListener('input', e => {
   if (e.target.id !== 'rcustom') return;
   const mine = $('#rmine');
@@ -2687,36 +2887,29 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'restoreFile' && e.target.files[0]){ restoreBackup(e.target.files[0]); e.target.value = ''; return; }
-  if (e.target.id === 'pdfFile' && e.target.files[0]){ uploadPdf(e.target.dataset.class, e.target.files[0]); e.target.value = ''; return; }
+  if (e.target.id === 'pdfFile' && e.target.files[0]){
+    const file = e.target.files[0], id = e.target.dataset.class;
+    if (id) uploadPdf(id, file);
+    else { newPdf = file; $('#pdfSay').textContent = `${file.name} uploads when you add the class.`; }
+    e.target.value = ''; return;
+  }
   /* A class's repeats can't arrive without the class. */
   if (e.target.matches('.picks input')){
     const [id, extra] = e.target.value.split('|'), other = document.querySelector(`.picks input[value="${extra ? id : id + '|repeats'}"]`);
     if (other && e.target.checked === !!extra) other.checked = !!extra;
     return;
   }
-  if (e.target.id === 'semesterPick'){
-    const id = e.target.value;
-    if (id !== 'new') { switchTo(id); return; }
-    e.target.value = row.id;
-    semesterModal(true); return;
-  }
   if (e.target.id === 'sf' && $('#simport')) $('#simport').innerHTML = importPicks(e.target.value ? semesterBefore(e.target.value) : rows[rows.length-1], []);
-  /* Only wired for the Add modal's Row selector — switching to Other mid-fill
-     should update Type the same way opening the modal from Other already does. */
-  if (e.target && e.target.id === 'mc' && document.querySelector('[data-save-add]')){
-    const mt = document.getElementById('mt');
-    if (mt) mt.value = e.target.value === 'other' ? otherType() : mt.value;
-  }
 });
 
-/* ================= drag an assignment to another day ================= */
+/* ================= drag an assignment to another day or class ================= */
 (function(){
   let src = null, ghost = null, startX = 0, startY = 0, live = false, target = null;
   let tabHover = null, tabTimer = null;
 
   const dayUnder = (x,y) => {
     const el = document.elementFromPoint(x,y);
-    return el ? el.closest('[data-cellday]') : null;
+    return el ? el.closest('[data-cls]') || el.closest('[data-cellday]') : null;
   };
   const clearTarget = () => {
     if (target) target.classList.remove('drop');
@@ -2730,7 +2923,7 @@ document.addEventListener('change', e => {
 
   document.addEventListener('pointerdown', e => {
     if (e.button != null && e.button !== 0) return;
-    if (e.target.closest('.box, a')) return;
+    if (e.target.closest('.box, .bin, a')) return;
     const item = e.target.closest('.item');
     if (!item) return;
     const box = item.querySelector('[data-toggle]');
@@ -2789,15 +2982,13 @@ document.addEventListener('change', e => {
   const finish = () => {
     if (live) { justDragged = true; setTimeout(() => { justDragged = false; }, 0); }
     if (src && live && target){
-      const to = target.dataset.cellday;
-      const item = allItems().find(a => a.id === src.id);
-      if (item && item.d !== to){
-        moveItem(src.id, to);
+      const went = dropItem(src.id, target.closest('[data-cellday]').dataset.cellday, target.dataset.cls);
+      if (went){
         save();
         clearTarget(); clearTabHover();
         cleanup();
         render();
-        toast(`Moved to ${DAY_LABEL[to] || fmt(to)}`);
+        toast(`Moved to ${went}`);
         return;
       }
     }
