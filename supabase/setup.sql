@@ -33,3 +33,24 @@ create policy "change own semesters" on public.semesters
   for update to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+
+-- Syllabus PDFs: a private file area. Each account can only reach the folder named with its own id.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('syllabi', 'syllabi', false, 52428800, array['application/pdf'])       -- 50 MB
+on conflict (id) do update set public = excluded.public,
+  file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "read own syllabi" on storage.objects;
+create policy "read own syllabi" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'syllabi' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "add own syllabi" on storage.objects;
+create policy "add own syllabi" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'syllabi' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "remove own syllabi" on storage.objects;
+create policy "remove own syllabi" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'syllabi' and (storage.foldername(name))[1] = (select auth.uid())::text);

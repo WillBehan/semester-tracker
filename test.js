@@ -146,7 +146,7 @@ const test = async (name, body) => {
   await test('a new semester starts blank, on whole weeks, with doubled prices, and the old one keeps its own', `
     state.done.base = 1; state.shop.owned = ['anim_pop']; assert.equal(await addNext(), '');
     assert.equal(dbs.length, 2); assert.equal(SETUP.start, '2030-03-04'); assert.equal(SETUP.weeks, 4); assert.equal(CLASSES.length, 0);
-    assert.equal(coinBalance(), 0); assert.ok(!owns('anim_pop')); assert.equal(SHOP.reduce((s, i) => s + i.price, 0), 1188);
+    assert.equal(coinBalance(), 0); assert.ok(!owns('anim_pop')); assert.equal(SHOP.reduce((s, i) => s + i.price, 0), 1998);
     await switchTo('r'); assert.equal(SHOP.reduce((s, i) => s + i.price, 0), 594); assert.ok(isDone('base') && owns('anim_pop')); assert.equal(db.progress.done.base, 1);`);
   await test('opening a semester without touching it saves nothing', `
     const before = JSON.stringify(dbs); assert.ok(!unsaved()); await flush(); await switchTo('r'); assert.equal(JSON.stringify(dbs), before);`);
@@ -239,7 +239,7 @@ const test = async (name, body) => {
   await test('importing copies names and colors, and nothing else', `
     state.done.base = 1; state.syllabi.one = 'a.example'; state.template = { one:{ mon:[{ x:'A', t:'task' }] } }; await addNext({ ticks:['one'] });
     assert.deepEqual([...CLASSES.map(c => c.id + c.name + c.color)], ['oneOne#fff']); assert.equal(allItems().length, 0); assert.deepEqual({ ...state.syllabi }, {}); assert.equal(coinBalance(), 0);
-    importInto(SETUP, rows[0].setup, ['one','two']); applySetup(SETUP); assert.equal(CLASSES.length, 2); assert.ok(ACHIEVEMENTS.some(a => a.id === 'c_two_50'));`);
+    importInto(SETUP, state, rows[0], ['one','two']); applySetup(SETUP); assert.equal(CLASSES.length, 2); assert.ok(ACHIEVEMENTS.some(a => a.id === 'c_two_50'));`);
   await test('deleting one task asks only when coins change', `
     const del = id => attempt(() => { state.removed[id] = 1; delete state.done[id]; }, (e, coins) => !coins || confirm(e));
     del('mine'); assert.equal(asked, ''); state.done.base = 1; del('base'); assert.match(asked, /Coins: 4 → 0/);`);
@@ -417,4 +417,85 @@ const test = async (name, body) => {
   await test('a calendar file names an edited type, and removing the type keeps the time', `
     saveType('', { label:'Lab, wet', color:COLORS.Teal }); const lab = SETUP.types[10].id; state.custom[0].t = lab; state.times.mine = T1; form({}); sendToCalendar('mine');
     assert.ok(sent[0].text.includes('Type: Lab\\\\, wet')); deleteType(lab, 'quiz'); assert.deepEqual(copy(timeOf(find('mine'))), T1); sendToCalendar('mine'); assert.ok(sent[1].text.includes('Type: Quiz'));`);
+
+  // ---- syllabus files
+  vm.runInContext(`
+    let stored = {}, deleted = [], fileFault = null, slowFile = 0, tabs = [], popups = true;
+    crypto = { n:0, randomUUID:() => 'file-' + (++crypto.n) };
+    sb.storage = { from:() => ({
+      upload:async (path, body) => { if (slowFile) await later(slowFile); if (fileFault === 'twice') { stored[path] = body.size; fileFault = null; return { error:{ status:400, message:'The resource already exists' } }; } if (fileFault === 'lost') { stored[path] = body.size; return { error:{ message:'gone' } }; }
+        if (fileFault) return { error:fileFault }; stored[path] = body.size; return { error:null }; },
+      remove:async paths => { if (fileFault) return { error:{ message:'down' } }; paths.forEach(p => { delete stored[p]; deleted.push(p); }); return { error:null }; },
+      createSignedUrl:async path => stored[path] ? { data:{ signedUrl:'signed:' + path } } : { error:fileFault || { status:400, message:'Object not found' } } }) };
+    window.open = () => { if (!popups) return null; const w = { location:{ replace:u => { w.url = u; } }, close:() => { w.closed = true; } }; tabs.push(w); return w; };
+    const pdf = (name = 'My syllabus.pdf', text = '%PDF-1.7 hello') => Object.assign(new Blob([text]), { name });
+    const files0 = () => { stored = {}; deleted = []; fileFault = null; slowFile = 0; tabs = []; popups = true; spare = []; uploading = false; crypto.n = 0; $('#ferr').textContent = ''; };
+    const held = () => Object.keys(stored).join();`, page);
+  await test('a PDF uploads into its class, opens, is replaced and removed, and only the current file stays', `
+    files0(); state.syllabi.one = 'a.example'; await uploadPdf('one', pdf()); assert.equal(held(), 'u/file-1.pdf'); assert.deepEqual(copy(db.setup.classes[0].pdf), { path:'u/file-1.pdf', name:'My syllabus.pdf' });
+    await viewPdf('one'); assert.equal(tabs[0].url, 'signed:u/file-1.pdf'); assert.equal(tabs[0].opener, null); assert.match(weekBlock(0,''), /data-pdf-view="one".*web link/);
+    await uploadPdf('one', pdf('New <b>.pdf')); assert.equal(held(), 'u/file-2.pdf'); rowModal('one'); assert.ok($('#overlay').innerHTML.includes('New &lt;b&gt;.pdf'));
+    answer = false; removePdf('one'); assert.ok(CLASSES[0].pdf); answer = true; removePdf('one'); assert.equal(held(), 'u/file-2.pdf', 'kept until the change is saved');
+    await flush(); await later(5); assert.equal(held(), ''); assert.equal(db.setup.classes[0].pdf, undefined); assert.equal(state.syllabi.one, 'a.example');`);
+  await test('a file that is not a PDF or is too big is refused before it is sent', `
+    files0(); await uploadPdf('one', pdf('a.pdf', 'PK not one')); assert.match($('#ferr').textContent, /not a PDF/); await uploadPdf('one', { size:MAX_PDF + 1, name:'big.pdf' }); assert.match($('#ferr').textContent, /50 MB/);
+    assert.equal(crypto.n, 0); assert.ok(!uploading && !unsaved());`);
+  await test('a failed upload or save keeps the old PDF, and leaves no stray file', `
+    files0(); fileFault = 'twice'; await uploadPdf('one', pdf()); assert.equal($('#ferr').textContent, ''); fileFault = { status:400, message:'Bucket not found' }; await uploadPdf('one', pdf('b.pdf')); assert.match($('#ferr').textContent, /setup.sql/);
+    fileFault = 'lost'; await uploadPdf('one', pdf('c.pdf')); assert.match($('#ferr').textContent, /reach Supabase/); assert.equal(CLASSES[0].pdf.path, 'u/file-1.pdf'); assert.equal(held(), 'u/file-1.pdf,u/file-3.pdf');
+    fileFault = null; state.done.base = 1; await flush(); await later(5); assert.equal(held(), 'u/file-1.pdf');
+    failWrites = true; await uploadPdf('one', pdf('d.pdf')); assert.equal(db.setup.classes[0].pdf.path, 'u/file-1.pdf'); assert.equal(held(), 'u/file-1.pdf,u/file-4.pdf');
+    failWrites = false; await flush(); await later(5); assert.equal(db.setup.classes[0].pdf.path, 'u/file-4.pdf'); assert.equal(held(), 'u/file-4.pdf');`);
+  await test('when another device saves first, its PDF stays and ours is cleaned up', `
+    files0(); stored['u/theirs.pdf'] = 1; db.setup.classes[0].pdf = { path:'u/theirs.pdf', name:'t.pdf' }; db.version++; await uploadPdf('one', pdf());
+    await later(5); assert.equal(held(), 'u/theirs.pdf'); assert.equal(CLASSES[0].pdf.path, 'u/theirs.pdf'); assert.match(shownClash.join(), /syllabus PDF for One/); assert.ok(!shownClash.join().includes('Edited'));`);
+  await test('the form stays locked while a slow upload runs', `
+    files0(); slowFile = 40; rowModal('one'); const up = uploadPdf('one', pdf()); await later(10); assert.ok(uploading); press('close'); assert.ok($('#overlay').innerHTML); uploadPdf('one', pdf());
+    await up; assert.ok(!uploading); assert.equal(held(), 'u/file-1.pdf'); press('close'); assert.equal($('#overlay').innerHTML, '');`);
+  await test('a missing PDF or a blocked tab says so', `
+    files0(); CLASSES[0].pdf = { path:'u/old.pdf', name:'o.pdf' }; await viewPdf('one'); assert.match($('#ferr').textContent, /Upload it again/); assert.ok(tabs[0].closed);
+    stored['u/old.pdf'] = 1; popups = false; await viewPdf('one'); assert.match($('#ferr').textContent, /pop-ups/);`);
+  await test('deleting a class deletes its PDF after saving, and importing a class never shares one', `
+    files0(); await uploadPdf('one', pdf()); await addNext({ ticks:['one'] }); assert.ok(CLASSES[0].id === 'one' && !CLASSES[0].pdf); deleteRow('one'); await flush(); await later(5); assert.equal(held(), 'u/file-1.pdf');
+    await switchTo('r'); deleteRow('one', 'two'); assert.match(asked, /PDF is deleted too/); assert.equal(held(), 'u/file-1.pdf'); await flush(); await later(5); assert.equal(held(), '');`);
+  await test('a backup keeps where the PDF is, and refuses an unsafe place', `
+    files0(); await uploadPdf('one', pdf()); const b = copy(backupData()); await restoreBackup(file(b)); assert.equal(said, 'Backup restored'); assert.equal(CLASSES[0].pdf.name, 'My syllabus.pdf');
+    for (const p of [{ path:'../x.pdf', name:'a' }, { path:'u/a.pdf' }, 'x']) { b.semesters[0].setup.classes[0].pdf = p; said = ''; await restoreBackup(file(b)); assert.match(said, /isn't a tracker backup/); }`);
+
+  // ---- moving a deleted class's tasks, importing repeats, colors
+  await test('deleting a class can move its tasks, and nothing about them changes but the class', `
+    state.template = { one:{ mon:[{ x:'A', t:'task', time:T1 }, { x:'Old', t:'quiz', until:'2030-01-07' }] }, two:{ mon:[{ x:'B', t:'task' }] } }; const mon = d => 'tpl|one|mon|0|2030-01-' + d;
+    ['base','mine','final',mon(14)].forEach(i => state.done[i] = 1); state.links[mon(21)] = 'a.example'; state.moved[mon(21)] = '2030-01-22'; state.times[mon(28)] = T2; state.recat['tpl|two|mon|0|2030-01-21'] = { c:'one' };
+    const look = () => JSON.stringify(sorted(allItems().map(a => [a.id, a.d, a.t, a.x, isDone(a.id), state.links[a.id], timeOf(a)]))), was = look(), coins = coinBalance();
+    replaceRowModal('one'); assert.match($('#overlay').innerHTML, /Move to Two/); deleteRow('one', 'two'); assert.equal(downloads, 1); assert.match(asked, /move its 9 tasks \\(4 finished\\) to “Two”/);
+    assert.equal(look(), was); assert.equal(coinBalance(), coins); assert.ok(allItems().every(a => a.c === 'two')); assert.equal(CLASSES.length, 1);
+    await flush(); adoptAll(copy(dbs)); assert.equal(look(), was); const b = copy(backupData()); await restoreBackup(file(b)); assert.equal(look(), was);
+    state.custom.push(item('again','2030-01-14',{ c:'two', x:'A', custom:true })); assert.match(repeatProblem(find('again')), /already repeats/);
+    toggleRepeat(find(mon(14))); assert.deepEqual([...allItems().filter(a => a.x === 'A' && a.id !== 'again').map(a => a.d)], ['2030-01-07','2030-01-14']);`);
+  await test('a repeat that moved away survives its old class coming back and being deleted again', `
+    state.template = { one:{ mon:[{ x:'A', t:'task' }] } }; deleteRow('one', 'two'); const back = () => { SETUP.classes.push({ id:'one', name:'One', full:'One', color:'#fff' }); applySetup(SETUP); };
+    back(); state.custom.push(item('new','2030-01-07',{ x:'N', custom:true })); toggleRepeat(find('new')); assert.equal(repeats().length, 8); state.done['tpl|one|mon|0|2030-01-14'] = state.removed['tpl|one|mon|0|2030-01-21'] = 1;
+    deleteRow('one'); assert.ok(!find('tpl|one|mon|0|2030-01-21'), 'a week deleted from it stays deleted'); assert.equal(templateItems().map(a => a.x + a.c).join(), 'Atwo,Atwo,Atwo,Atwo'); assert.ok(isDone('tpl|one|mon|0|2030-01-14')); back(); deleteRow('two'); assert.equal(allItems().length, 0);`);
+  await test('a backup without the class a repeat moved to drops only that repeat', `
+    const p = { ...blankState(), template:{ one:{ mon:[{ x:'A', t:'task', c:'gone' }, { x:'B', t:'task' }] }, gone:{ tue:[{ x:'C', t:'task' }, { x:'D', t:'task', c:'two' }] } }, done:{ 'tpl|one|mon|1|2030-01-07':1 } };
+    await restoreBackup(file(p)); assert.equal([...new Set(templateItems().map(a => a.x + a.c))].sort().join(), 'Bone,Dtwo'); assert.ok(isDone('tpl|one|mon|1|2030-01-07'));`);
+  await test('weekly repeats are imported only where ticked, from the first week, with their time', `
+    state.template = { one:{ mon:[{ x:'A', t:'quiz', time:T1, from:'2030-01-14' }, { x:'Old', t:'task', until:'2030-01-07' }] }, two:{ tue:[{ x:'B', t:'task' }, { x:'M', t:'task', c:'one' }] } }; await flush();
+    assert.match(importPicks(row, []), /one\\|repeats/); await addNext({ ticks:['one','one|repeats','two'] }); assert.equal(CLASSES.length, 2);
+    assert.equal(allItems().map(a => a.x + a.d.slice(5)).join(), 'A03-04,A03-11,A03-18,A03-25,M03-05,M03-12,M03-19,M03-26'); assert.ok(allItems().every(a => a.c === 'one' && !isDone(a.id))); assert.equal(timeOf(allItems()[0]).start, '14:30');
+    await flush(); assert.equal(dbs[1].progress.template.one.mon.length, 1);
+    deleteRow('one'); TODAY = '2030-03-12'; deleteType('quiz', 'read'); importInto(SETUP, state, rows[0], ['one','one|repeats']); applySetup(SETUP); assert.equal(allItems().map(a => a.x + a.d.slice(5) + a.t).join(), 'A03-18task,A03-25task,M03-12task,M03-19task,M03-26task');`);
+  await test('any color a person picks gives type text that reads well', `
+    const rgb = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16) / 255), light = l => l.map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055) ** 2.4).reduce((s, v, i) => s + v * [.2126,.7152,.0722][i], 0);
+    ['#000000','#ffffff','#0000ff','#ff0000','#3a0050','#ffff00'].forEach(c => { const t = tint(c); assert.match(t.fg, /^#[0-9a-f]{6}$/); assert.ok((light(rgb(t.fg)) + .05) / (light(rgb(c).map((v, i) => v*.13 + rgb('#31353F')[i]*.87)) + .05) >= 4.4, c + t.fg); });
+    assert.match(colorPicks('#123456', []), /id="rmine" value="#123456".*checked/); assert.match(colorPicks(COLORS.Blue, []), /id="rmine".*hidden/);`);
+
+  // ---- new shop items
+  await test('the new shop items are in the newer list only, and the hat needs the duckling', `
+    const extra = ['theme_sky','theme_gold','petals','stars','duck_hat','cat']; assert.ok(!SHOP.some(i => extra.includes(i.id))); await addNext(); assert.equal(SHOP.filter(i => extra.includes(i.id)).reduce((s, i) => s + i.price, 0), 810);
+    for (let i = 0; i < 700; i++) { state.custom.push(item('e' + i,'2030-03-04',{ t:'exam', custom:true })); state.done['e' + i] = 1; }
+    press('buy', 'duck_hat'); assert.ok(!owns('duck_hat')); assert.match(shopPage(), /Needs the duckling/); press('buy', 'duck'); press('buy', 'duck_hat'); assert.ok(owns('duck_hat'));
+      assert.equal(petsNow().length, 1); press('buy', 'cat'); assert.equal(petsNow().length, 2); press('buy', 'theme_gold'); assert.equal(state.shop.accent, 'gold');
+      press('buy', 'particles'); press('buy', 'petals'); assert.ok(active('petals') && !active('particles')); press('set-active', 'particles'); assert.ok(active('particles') && !active('petals'));
+      press('set-active', 'particles'); assert.ok(!active('particles') && !active('petals'));`);
 })();

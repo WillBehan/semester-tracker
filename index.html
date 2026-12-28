@@ -301,6 +301,8 @@ body.accent-rose{--accent:#F0729E}
 body.accent-teal{--accent:#3FD1C6}
 body.accent-violet{--accent:#B98CF0}
 body.accent-coral{--accent:#FF8F6B}
+body.accent-sky{--accent:#67C7F2}
+body.accent-gold{--accent:#F5C84B}
 
 /* ---------- floating particles ---------- */
 .particle-field{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
@@ -311,6 +313,18 @@ body.accent-coral{--accent:#FF8F6B}
   10%{opacity:.55}
   90%{opacity:.4}
   100%{transform:translateY(-120vh) translateX(var(--dx,20px));opacity:0}}
+.particle.petal{border-radius:80% 10% 80% 10%;background:#F5A3C0;animation-name:fall}
+@keyframes fall{
+  0%{transform:translateY(0) rotate(0);opacity:0}
+  10%{opacity:.6}
+  90%{opacity:.45}
+  100%{transform:translateY(115vh) translateX(calc(var(--dx,20px)*4)) rotate(420deg);opacity:0}}
+body.night::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:radial-gradient(1.5px 1.5px at 24px 38px,#fff,transparent),radial-gradient(1px 1px at 92px 121px,#C9D6FF,transparent),
+    radial-gradient(1px 1px at 153px 61px,#fff,transparent),radial-gradient(2px 2px at 211px 172px,#FFF3C4,transparent),
+    radial-gradient(1px 1px at 47px 203px,#C9D6FF,transparent),radial-gradient(1px 1px at 262px 97px,#fff,transparent),
+    linear-gradient(#141827,#21242B);
+  background-size:290px 240px,290px 240px,290px 240px,290px 240px,290px 240px,290px 240px,100% 100%}
 .wrap{position:relative;z-index:1}
 
 /* ---------- streak shimmer ---------- */
@@ -404,9 +418,9 @@ body.accent-coral{--accent:#FF8F6B}
   background:#E5484D;box-shadow:0 0 0 2px var(--bg);animation:dotpulse 1.9s ease-in-out infinite}
 @keyframes dotpulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.25);opacity:.75}}
 
-/* ---------- duckling ---------- */
+/* ---------- duckling and kitten ---------- */
 #duckHost{position:fixed;inset:0;pointer-events:none;z-index:40}
-.duck{position:fixed;width:34px;height:34px;transform:translate(-32%,-88%);transition:left .5s cubic-bezier(.22,1,.36,1),top .5s cubic-bezier(.22,1,.36,1)}
+.pet{position:fixed;width:34px;height:34px;transform:translate(-32%,-88%);transition:left .5s cubic-bezier(.22,1,.36,1),top .5s cubic-bezier(.22,1,.36,1)}
 
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
@@ -419,18 +433,26 @@ body.accent-coral{--accent:#FF8F6B}
 .f input[type=date],.f input[type=time]{color-scheme:dark}
 .formerr{color:#F2705A;font-size:12px;margin:0;min-height:1.45em}
 .cls button{display:block;text-align:left}
+.cls .pdf{font-size:10px;color:var(--faint)}
+.cls .pdf:hover{color:var(--accent)}
 .cls button:hover b,.cname button:hover{color:var(--accent)}
 .colors{border:0;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px}
 .colors legend,.picks legend{font-size:10.5px;color:var(--dim);font-weight:600;margin-bottom:6px;padding:0}
 .colors input{appearance:none;width:26px;height:26px;border-radius:50%;margin:0;background:var(--c);cursor:pointer}
 .colors input:checked{box-shadow:0 0 0 2px var(--panel),0 0 0 4px #fff}
+.colors input[type=color]{padding:0;border:0;background:conic-gradient(#F2705A,#F5C84B,#4ADE80,#3FD1C6,#7C9BFF,#B98CF0,#F2705A)}
+.colors input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.colors input[type=color]::-webkit-color-swatch{opacity:0}
+.colors input[type=color]::-moz-color-swatch{opacity:0}
 .picks{border:0;padding:0;margin:0 0 10px}
 .picks label{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px}
+.picks .sub{padding-left:26px;color:var(--dim);font-size:12px}
 .swdot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
 .listrow{display:flex;align-items:center;gap:9px;padding:6px 0;border-top:1px solid var(--line2);font-size:13px}
 .listrow .l{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
 button.l:hover{color:var(--accent)}
 .mini{min-width:30px;min-height:30px;padding:0 8px;border-radius:7px;border:1px solid var(--line);color:var(--dim);font-size:12px}
+a.mini{display:grid;place-items:center;text-decoration:none}
 .mini:disabled{opacity:.3;cursor:default}
 .blank{text-align:center;padding:44px 16px}
 .blank .btn{margin:0 4px 8px}
@@ -540,7 +562,22 @@ const SHOP_ITEMS = [
 
 /* A semester's setup says which price list it uses. Fall 2026 has no note, so it keeps the original. */
 const NEWEST_PRICES = 2;
-const PRICE_LISTS = { 2: SHOP_ITEMS.map(i => ({ ...i, price:i.price*2 })) };
+const PRICE_LISTS = { 2: [...SHOP_ITEMS.map(i => ({ ...i, price:i.price*2 })),
+  { id:'theme_sky',  name:'Sky Accent',       price:60,  cat:'accent', hue:'#67C7F2',
+    desc:'Swap the interface accent color for a light, clear blue.' },
+  { id:'theme_gold', name:'Gold Accent',      price:120, cat:'accent', hue:'#F5C84B',
+    desc:'The rarest accent color — warm gold.' },
+  { id:'petals',     name:'Falling Blossoms', price:110, cat:'style',
+    desc:'Pink petals drift down the page. They take the place of the gold specks, and you can swap back in Settings.' },
+  { id:'stars',      name:'Night Sky',        price:160, cat:'style',
+    desc:'A quiet field of stars behind the whole page.' },
+  { id:'duck_hat',   name:'Duckling Hat',     price:60,  cat:'companion', needs:'duck',
+    desc:'A tiny party hat for the duckling. You need the duckling first.' },
+  { id:'cat',        name:'Kitten Companion', price:300, cat:'companion',
+    desc:'A kitten that finds its own spot on the page. It gets along with the duckling.' }
+] };
+/* Only one of these can be on at a time. */
+const SWAPS = { particles:'petals', petals:'particles' };
 let SHOP = SHOP_ITEMS;       // the open semester's list
 
 /* ===== Achievements =====
@@ -675,9 +712,15 @@ const lastDayOf = s => addD(s.start, s.weeks*7 - 1);
 
 const typesOf = s => s.types || Object.entries(FIRST_TYPES).map(([id, t]) => ({ id, label:t.label }));
 const otherType = (ids = Object.keys(TYPES)) => ids.includes('task') ? 'task' : ids[0];
-/* Mixing in white keeps the text readable on the dark background. */
-const tint = color => ({ color, bg:color + '21', bd:color + '4d',
-  fg:'#' + [1,3,5].map(i => Math.round(parseInt(color.slice(i, i+2), 16)*.65 + 255*.35).toString(16).padStart(2,'0')).join('') });
+/* The text color gets as much white mixed in as it needs to read well on the dark background. */
+function tint(color){
+  const rgb = [1,3,5].map(i => parseInt(color.slice(i, i+2), 16)), mix = (a, b, k) => a.map((v, i) => Math.round(v*k + b[i]*(1-k)));
+  const light = c => c.map(v => v/255).map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4).reduce((s, v, i) => s + v*[.2126,.7152,.0722][i], .05);
+  const back = light(mix(rgb, [49,53,63], .13));
+  let k = .65;
+  while (k > 0 && light(mix(rgb, [255,255,255], k)) / back < 4.5) k -= .05;
+  return { color, bg:color + '21', bd:color + '4d', fg:'#' + mix(rgb, [255,255,255], k).map(v => v.toString(16).padStart(2,'0')).join('') };
+}
 
 /* Works out types, weeks, prices and achievements, without touching the page.
    Set `state` first: a removed type's achievements show only if they were claimed. */
@@ -794,7 +837,7 @@ function showTracker(){
   $('#app').hidden = false;
   $('#overlay').hidden = false;
   render();
-  setTimeout(repositionDuck, 80);
+  setTimeout(repositionPets, 80);
 }
 
 async function load(){
@@ -888,7 +931,7 @@ async function flush(){
       toast('Another semester already has that name, so it was not renamed');
     }
   }
-  finally { saving = false; }
+  finally { saving = false; cleanFiles(); }
   if (pending === null && unsaved()) flush();
 }
 
@@ -899,8 +942,12 @@ function describeSetup(from, to){
   if (from.start !== to.start || from.weeks !== to.weeks) out.push(`Changed the dates to ${fmt(to.start)} – ${fmt(lastDayOf(to))}`);
   Object.keys({ ...from.breaks, ...to.breaks }).filter(d => from.breaks[d] !== to.breaks[d])
     .forEach(d => out.push(to.breaks[d] ? `Marked ${fmt(d)} as a break` : `Removed the break on ${fmt(d)}`));
-  to.classes.forEach(c => { if (differs(old(c.id), c)) out.push(`${old(c.id) ? 'Edited' : 'Added'} the class ${c.name}`); });
-  from.classes.forEach(c => { if (!now(c.id)) out.push(`Deleted the class ${c.name} and its tasks`); });
+  to.classes.forEach(c => {
+    const o = old(c.id), bare = x => ({ ...x, pdf:null });
+    if (!o || differs(bare(o), bare(c))) out.push(`${o ? 'Edited' : 'Added'} the class ${c.name}`);
+    if (differs(o && o.pdf, c.pdf)) out.push(`Changed the syllabus PDF for ${c.name}`);
+  });
+  from.classes.forEach(c => { if (!now(c.id)) out.push(`Deleted the class ${c.name}, and deleted or moved its tasks`); });
   const order = (a, b) => a.classes.map(c => c.id).filter(id => b.classes.some(c => c.id === id));
   if (differs(order(from, to), order(to, from))) out.push('Changed the order of the classes');
   const types = typesOf(from), next = typesOf(to);
@@ -914,6 +961,7 @@ function describeChanges(was, is){
   const names = {};
   [...BASE, ...templateItems(), ...from.custom, ...to.custom].forEach(a => names[a.id] = a.x);
   const name = id => `“${names[id] || 'an item'}”`;
+  const inClass = id => (was.setup.classes.find(c => c.id === id) || { name:className(id) }).name;     // it may be deleted here
   const keys = k => [...new Set([...Object.keys(from[k]), ...Object.keys(to[k])])].filter(id => differs(from[k][id], to[k][id]));
   keys('done').forEach(id => out.push(`${to.done[id] ? 'Checked off' : 'Unchecked'} ${name(id)}`));
   const old = Object.fromEntries(from.custom.map(a => [a.id, a])), now = Object.fromEntries(to.custom.map(a => [a.id, a]));
@@ -924,8 +972,8 @@ function describeChanges(was, is){
   keys('links').forEach(id => out.push(`Changed the link on ${name(id)}`));
   keys('times').forEach(id => out.push(`Changed the time of ${name(id)}${to.times[id] ? ` to ${timeText(to.times[id])}` : ''}`));
   keys('recat').forEach(id => out.push(`Changed the class or type of ${name(id)}`));
-  keys('syllabi').forEach(id => out.push(`Changed the syllabus link for ${className(id)}`));
-  keys('template').forEach(id => out.push(`Changed what repeats weekly in ${className(id)}`));
+  keys('syllabi').forEach(id => out.push(`Changed the syllabus link for ${inClass(id)}`));
+  keys('template').forEach(id => out.push(`Changed what repeats weekly in ${inClass(id)}`));
   keys('claimed').forEach(id => out.push(`Claimed “${(ACHIEVEMENTS.find(a => a.id === id) || { name:id }).name}”`));
   to.shop.owned.filter(id => !from.shop.owned.includes(id))
     .forEach(id => out.push(`Bought “${(SHOP.find(i => i.id === id) || { name:id }).name}”`));
@@ -1007,7 +1055,7 @@ async function start(){
   if (!SUPABASE_URL || !SUPABASE_KEY) { gate('Almost ready', 'This tracker is not connected to its database yet.', ''); return; }
   if (!window.supabase) { navigator.onLine ? fail({}) : offlineGate(); return; }     // library did not load
   sb = sb || window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-    global:{ fetch:(url, o = {}) => fetch(url, { ...o, signal:o.signal || AbortSignal.timeout(15000) }) }
+    global:{ fetch:(url, o = {}) => fetch(url, { ...o, signal:o.signal || AbortSignal.timeout(o.body instanceof FormData ? 600000 : 15000) }) }
   });
   const { data, error } = await sb.auth.getSession();
   if (error && (!error.status || error.status >= 500)) { fail(error); return; }
@@ -1024,7 +1072,94 @@ window.addEventListener('offline', () => { if (row) offlineGate(); });
 window.addEventListener('online', () => { if ($('#app').hidden && !$('#signIn')) retry(); });
 window.addEventListener('focus', refresh);
 document.addEventListener('visibilitychange', () => { document.hidden ? flush() : refresh(); });
-window.addEventListener('beforeunload', e => { if (unsaved()) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (unsaved() || uploading) e.preventDefault(); });
+
+/* ================= syllabus files =================
+   PDFs sit in a private storage area, set up by supabase/setup.sql, in a folder named
+   with the account's id. The class only holds { path, name }. Backups leave the files out. */
+const files = () => sb.storage.from('syllabi');
+const MAX_PDF = 50*1024*1024;
+let uploading = false;
+let spare = [];             // files to delete once no saved class points to them
+/* Runs after every save, so a file is only deleted when the change that dropped it is safe. */
+async function cleanFiles(quiet){
+  if (!spare.length || uploading || unsaved()) return;
+  const used = rows.flatMap(r => r.setup.classes.map(c => c.pdf && c.pdf.path));
+  const gone = spare.filter(p => !used.includes(p));
+  spare = [];
+  if (!gone.length) return;
+  const { error } = await files().remove(gone);
+  if (!error) return;
+  spare.push(...gone);      // shortcut: tried again after the next save, but forgotten if the page closes first
+  if (!quiet) toast('An old syllabus file is still stored. It will be deleted after your next change.');
+}
+const storageProblem = e => !e.status ? "Can't reach Supabase. Check your connection and try again."
+  : /bucket not found/i.test(e.message) ? 'PDF storage is not set up yet. Run supabase/setup.sql in Supabase first.'
+  : `Supabase refused that: ${e.message}`;
+/* Drawn on its own inside the class form, so nothing typed there is lost. */
+function pdfBox(c){
+  if (!c) return '<label>Syllabus PDF</label><div class="hint" style="margin-top:0">Add the class first, then open it to upload a PDF.</div>';
+  return `<label>Syllabus PDF</label><div class="hint" id="pdfSay" role="status" style="margin:0">${c.pdf ? esc(c.pdf.name) : 'PDF, up to 50 MB. Backups do not include it, so keep your own copy.'}</div>
+    <div class="backuprow" style="margin-top:6px">${c.pdf ? `<button type="button" class="btn sec" data-pdf-view="${c.id}">View</button>` : ''}
+      <button type="button" class="btn sec" data-pdf-pick>${c.pdf ? 'Replace' : 'Upload'}</button>
+      ${c.pdf ? `<button type="button" class="btn sec" data-pdf-remove="${c.id}">Remove</button>` : ''}</div>
+    <input type="file" id="pdfFile" data-class="${c.id}" accept="application/pdf,.pdf" hidden>`;
+}
+function showPdf(id, problem){
+  const c = CLASSES.find(x => x.id === id);
+  if (c && $('#pdfBox')) $('#pdfBox').innerHTML = pdfBox(c);
+  if (problem) $('#pdfBox') ? formError(problem) : toast(problem);
+}
+/* The form stays open and locked until this ends, so the semester can't change meanwhile. */
+function lockForm(on){
+  uploading = on;
+  $('#overlay').querySelectorAll('button,input').forEach(b => { b.disabled = on; });
+}
+async function uploadPdf(id, file){
+  if (uploading) return;
+  if (file.size > MAX_PDF) { formError('That file is over 50 MB. Make a smaller copy first.'); return; }
+  const rowId = row.id;
+  let problem = '';
+  formError(''); lockForm(true);
+  try {
+    if (!(await file.slice(0, 1024).text()).includes('%PDF-')) problem = 'That file is not a PDF.';
+    else {
+      $('#pdfSay').textContent = 'Uploading... Keep this page open.';
+      const path = `${row.user_id}/${crypto.randomUUID()}.pdf`;
+      spare.push(path);                                 // until a saved class points to it
+      const { error } = await files().upload(path, file.slice(0, file.size, 'application/pdf'));
+      const c = row && row.id === rowId && CLASSES.find(x => x.id === id);
+      /* The name is random, so "already exists" is our own upload: the browser sent it twice. */
+      if (error && !/already exists/i.test(error.message)) problem = storageProblem(error);
+      else if (!c) problem = GONE;
+      else {
+        if (c.pdf) spare.push(c.pdf.path);
+        c.pdf = { path, name:file.name };
+        await settled();
+      }
+    }
+  } catch(e){ problem = "That file couldn't be read. Try choosing it again."; }
+  finally { lockForm(false); }
+  cleanFiles(!!problem);
+  showPdf(id, problem); render();
+}
+async function viewPdf(id){
+  const c = CLASSES.find(x => x.id === id);
+  if (!c || !c.pdf) { toast(GONE); return; }
+  const tab = window.open('', '_blank');                // phones block a tab that opens late
+  const { data, error } = await files().createSignedUrl(c.pdf.path, 60);
+  if (!error && tab) { tab.opener = null; tab.location.replace(data.signedUrl); return; }
+  if (tab) tab.close();
+  showPdf(id, !error ? 'Your browser blocked the new tab. Allow pop-ups for this site, then try again.'
+    : /object not found/i.test(error.message) ? 'That PDF is no longer stored. Upload it again.' : storageProblem(error));
+}
+function removePdf(id){
+  const c = CLASSES.find(x => x.id === id);
+  if (!c || !c.pdf) { toast(GONE); return; }
+  if (!confirm(`Remove “${c.pdf.name}”?\n\nThe file is deleted, and a backup can't bring it back.`)) return;
+  spare.push(c.pdf.path); delete c.pdf;
+  save(); showPdf(id); render();
+}
 
 /* ================= backup and restore ================= */
 const backupData = () => ({ format:3, semesters:rows.map(r => ({ id:r.id, ...(r === row ? JSON.parse(snapshot()) : { setup:r.setup, progress:r.progress }) })) });
@@ -1060,7 +1195,8 @@ function parseBackup(text){
   const setupOk = s => strings(s, ['title','start']) && isDay(s.start)
     && Number.isInteger(s.weeks) && s.weeks > 0 && s.weeks <= 60 && isObj(s.breaks)
     && Array.isArray(s.classes)
-    && s.classes.every(c => strings(c, ['id','name','full','color']) && /^[\w-]+$/.test(c.id) && /^#[0-9a-f]{3,8}$/i.test(c.color))
+    && s.classes.every(c => strings(c, ['id','name','full','color']) && /^[\w-]+$/.test(c.id) && /^#[0-9a-f]{3,8}$/i.test(c.color)
+      && (c.pdf === undefined || (strings(c.pdf, ['path','name']) && /^[\w-]+\/[\w-]+\.pdf$/.test(c.pdf.path))))
     && typesOk(s.types) && Array.isArray(s.assignments) && s.assignments.every(isItem)
     && s.assignments.every(a => !a.time || timeOk(a.time))
     && isObj(s.achievements) && isObj(s.achievements.ladder) && Array.isArray(s.achievements.extra)
@@ -1079,7 +1215,7 @@ function dropUnknownClasses(p, classes){
   const gone = p.custom.filter(a => !known.has(a.c));
   p.custom = p.custom.filter(a => known.has(a.c));
   gone.forEach(a => ['done','moved','links','recat','removed','times'].forEach(k => delete p[k][a.id]));
-  Object.keys(p.template).forEach(c => { if (!known.has(c)) delete p.template[c]; });
+  dropRepeats(p.template, c => !known.has(c));
   Object.entries(p.recat).forEach(([id, r]) => {
     if (r && r.c && !known.has(r.c)) { delete r.c; if (!Object.keys(r).length) delete p.recat[id]; }
   });
@@ -1152,6 +1288,19 @@ function toast(msg){
 }
 
 /* ================= derived ================= */
+/* A class's weekly repeats. When a class is deleted, a repeat can move to another one:
+   `c` then says where it belongs, and its id keeps the old class so no checkmark is lost. */
+const allRepeats = p => Object.entries(p.template || {}).flatMap(([cls, byDay]) => Object.entries(byDay)
+  .flatMap(([wd, list]) => list.map((e, k) => ({ e, wd, c:e.c || cls, series:`tpl|${cls}|${wd}|${k}|` }))));
+const repeatsOf = (p, id) => allRepeats(p).filter(r => r.c === id);
+/* Others in the same list keep their place, because their ids count on it. */
+function dropRepeats(template, isGone){
+  Object.entries(template).forEach(([cls, byDay]) => {
+    const list = Object.values(byDay).flat(), gone = list.filter(e => isGone(e.c || cls));
+    if (gone.length === list.length && isGone(cls)) delete template[cls];
+    else gone.forEach(e => { e.until = '0000-00-00'; });
+  });
+}
 function templateItems(){
   const out = [];
   Object.entries(state.template || {}).forEach(([cls, byDay]) => {
@@ -1160,7 +1309,7 @@ function templateItems(){
       list.forEach((entry, k) => WEEKS.forEach(w => {
         const date = w.days[idx];
         if (BREAKS[date] || date < entry.from || date > entry.until) return;
-        out.push({ c:cls, d:date, t:entry.t, x:entry.x, id:`tpl|${cls}|${wd}|${k}|${date}`, tpl:!entry.until, time:entry.time });
+        out.push({ c:entry.c || cls, d:date, t:entry.t, x:entry.x, id:`tpl|${cls}|${wd}|${k}|${date}`, tpl:!entry.until, time:entry.time });
       }));
     });
   });
@@ -1190,6 +1339,10 @@ const timeOf = a => state.times[a.id] !== undefined ? state.times[a.id] : a.time
 const clsOf = id => CLASSES.find(c => c.id === id) || CLASSES[0];
 const owns = id => (state.shop.owned || []).includes(id);
 const active = id => owns(id) && state.shop.active[id] !== false;
+function turnOn(id){
+  if (state.shop.active[id] === false) state.shop.active[id] = true;
+  if (owns(SWAPS[id])) state.shop.active[SWAPS[id]] = false;
+}
 
 /* ---------- coins ---------- */
 function coinValue(a){
@@ -1346,7 +1499,8 @@ function weekBlock(wi, label){
   CLASSES.forEach(c => {
     const syl = state.syllabi[c.id];
     g += `<div class="cls" style="--c:${c.color}" title="${esc(c.full)}"><button data-row="${c.id}" aria-label="Edit class ${esc(c.name)}"><b>${esc(c.name)}</b></button>${
-      syl ? `<a href="${esc(href(syl))}" target="_blank" rel="noopener">syllabus ↗</a> <a href="#" data-row="${c.id}" aria-label="Edit syllabus link">edit</a>`
+      c.pdf ? `<button class="pdf" data-pdf-view="${c.id}">syllabus ↗</button>` : ''}${
+      syl || c.pdf ? `${syl ? `<a href="${esc(href(syl))}" target="_blank" rel="noopener">${c.pdf ? 'web link' : 'syllabus'} ↗</a> ` : ''}<a href="#" data-row="${c.id}" aria-label="Edit syllabus link">edit</a>`
           : `<a href="#" data-row="${c.id}">+ syllabus</a>`}</div>`;
     w.days.forEach(d => {
       const dp = prog([d]);
@@ -1490,7 +1644,7 @@ function tokenSVG(size){
       fill="#F0B429" stroke="#8A5A0A" stroke-width=".8" stroke-linejoin="round"/>
   </svg>`;
 }
-const DUCK_SVG = `<svg class="duck" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+const DUCK_SVG = `<svg class="pet" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
   <ellipse cx="21" cy="27" rx="13" ry="9.5" fill="#FFDE59"/>
   <circle cx="14.5" cy="16" r="9" fill="#FFE773"/>
   <path d="M5.5 16.5 Q1 15.5 3 19.5 Q6.5 19.8 8 17.3Z" fill="#FF9F45"/>
@@ -1498,6 +1652,18 @@ const DUCK_SVG = `<svg class="duck" viewBox="0 0 40 40" xmlns="http://www.w3.org
   <ellipse cx="25" cy="29" rx="6.5" ry="4.2" fill="#FFC93C"/>
   <path d="M15 36 L12.5 39.5 M20.5 36.5 L20.5 40 M26.5 35.5 L29.5 39" stroke="#FF9F45" stroke-width="2" stroke-linecap="round" fill="none"/>
 </svg>`;
+const HAT = '<path d="M9.5 8.5 L17.5 .5 L19.5 11Z" fill="#8AA4FF" stroke="#5B76D9" stroke-width=".8" stroke-linejoin="round"/><circle cx="17.5" cy="1.8" r="1.8" fill="#F5B93B"/>';
+const CAT_SVG = `<svg class="pet" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+  <path d="M29 34 Q38 32 35.5 24 Q34.5 20.5 32.5 22.5" stroke="#B9A7C9" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+  <ellipse cx="21" cy="30" rx="10.5" ry="9" fill="#C9B8D8"/>
+  <path d="M8.5 14 L8 3.5 L15.5 8.5Z M25.5 14 L26.5 3.5 L19 8.5Z" fill="#B9A7C9" stroke="#B9A7C9" stroke-linejoin="round"/>
+  <circle cx="17" cy="15.5" r="9.7" fill="#D6C8E3"/>
+  <circle cx="13.3" cy="14.8" r="1.5" fill="#2A1418"/><circle cx="20.7" cy="14.8" r="1.5" fill="#2A1418"/>
+  <path d="M16 18 L18 18 L17 19.3Z" fill="#F0729E"/>
+  <path d="M17 19.3 Q15.6 21.4 14 20.2 M17 19.3 Q18.4 21.4 20 20.2 M4.5 16.5 L9 17.3 M29.5 16.5 L25 17.3" stroke="#2A1418" stroke-width=".7" stroke-linecap="round" fill="none"/>
+  <ellipse cx="16" cy="37" rx="3" ry="2" fill="#EFE8F5"/><ellipse cx="24" cy="37" rx="3" ry="2" fill="#EFE8F5"/>
+</svg>`;
+const petsNow = () => [active('duck') && (active('duck_hat') ? DUCK_SVG.replace('</svg>', HAT + '</svg>') : DUCK_SVG), active('cat') && CAT_SVG].filter(Boolean);
 let lastBalance = null;
 function updateCoinBadge(){
   const el = $('#coinBadge'); if (!el) return;
@@ -1520,47 +1686,44 @@ function duckSpots(){
     '.card h3','.cls b','.shopcard h4','.ach h4','.achhead .l','.coinbadge span'];
   return sels.flatMap(sel => [...document.querySelectorAll(sel)]);
 }
-function syncDuckVisibility(){
-  const host = $('#duckHost'); if (!host) return;
-  if (!active('duck')) { host.innerHTML = ''; return; }
-  if (!host.querySelector('.duck')) repositionDuck();
+let petsShown = '';
+function syncPets(){
+  if (petsNow().join() !== petsShown) repositionPets();
 }
-function repositionDuck(){
+function repositionPets(){
   const host = $('#duckHost'); if (!host) return;
-  if (!active('duck')){ host.innerHTML = ''; return; }
-  const all = duckSpots();
-  if (!all.length){ host.innerHTML = ''; return; }
+  const pets = petsNow(), all = pets.length ? duckSpots() : [];
+  host.innerHTML = petsShown = '';
+  if (!all.length) return;
   const inView = all.filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.top > 40 && r.top < window.innerHeight - 20; });
   const pool = inView.length ? inView : all;   // fall back to any candidate rather than vanish
-  const el = pool[Math.floor(Math.random() * pool.length)];
-  const r = el.getBoundingClientRect();
-  const jitterX = (Math.random()*10 - 5), jitterY = (Math.random()*4 - 2);
-  host.innerHTML = DUCK_SVG;
-  const duck = host.querySelector('.duck');
-  duck.style.left = Math.max(20, r.left + Math.min(r.width, 30) * 0.35 + jitterX) + 'px';
-  duck.style.top  = Math.max(24, r.top + jitterY) + 'px';
+  petsShown = pets.join();
+  host.innerHTML = pets.join('');
+  [...host.children].forEach((pet, i) => {
+    const at = Math.floor(Math.random() * pool.length), shared = i && pool.length === 1;
+    const r = (pool.length > 1 ? pool.splice(at, 1)[0] : pool[0]).getBoundingClientRect();
+    const jitterX = (Math.random()*10 - 5), jitterY = (Math.random()*4 - 2);
+    pet.style.left = Math.max(20, r.left + Math.min(r.width, 30) * 0.35 + jitterX) + (shared ? 36 : 0) + 'px';
+    pet.style.top  = Math.max(24, r.top + jitterY) + 'px';
+  });
 }
 function updateParticles(){
   const host = $('#particleField'); if (!host) return;
-  if (active('particles')){
-    if (!host.dataset.built){
-      host.className = 'particle-field';
-      let html = '';
-      for (let i=0;i<22;i++){
-        const left = Math.random()*100;
-        const size = 2 + Math.random()*3;
-        const dur = 14 + Math.random()*14;
-        const delay = -Math.random()*dur;
-        const dx = (Math.random()*40-20).toFixed(0)+'px';
-        html += `<div class="particle" style="left:${left}%;bottom:-5%;width:${size}px;height:${size}px;
-          animation-duration:${dur}s;animation-delay:${delay}s;--dx:${dx}"></div>`;
-      }
-      host.innerHTML = html;
-      host.dataset.built = '1';
-    }
-  } else if (host.dataset.built){
-    host.innerHTML = ''; delete host.dataset.built;
+  const kind = active('petals') ? 'petals' : active('particles') ? 'particles' : '';
+  if ((host.dataset.built || '') === kind) return;
+  let html = '';
+  for (let i=0; kind && i<22; i++){
+    const left = Math.random()*100;
+    const size = kind === 'petals' ? 7 + Math.random()*6 : 2 + Math.random()*3;
+    const dur = 14 + Math.random()*14;
+    const delay = -Math.random()*dur;
+    const dx = (Math.random()*40-20).toFixed(0)+'px';
+    html += `<div class="particle ${kind === 'petals' ? 'petal' : ''}" style="left:${left}%;${kind === 'petals' ? 'top' : 'bottom'}:-5%;width:${size}px;height:${size}px;
+      animation-duration:${dur}s;animation-delay:${delay}s;--dx:${dx}"></div>`;
   }
+  host.className = 'particle-field';
+  host.innerHTML = html;
+  host.dataset.built = kind;
 }
 function streakCelebrate(){
   const pod = $('#podStreak'), bub = $('#bubStreak');
@@ -1671,12 +1834,12 @@ function statsPage(){
 }
 function shopCard(item, bal){
   const isOwned = owns(item.id);
-  const canAfford = bal >= item.price;
+  const canAfford = bal >= item.price, needs = item.needs && !owns(item.needs);
   const swatch = item.cat === 'accent' ? `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${item.hue};margin-right:6px;vertical-align:1px"></span>` : '';
   const bottom = isOwned
     ? `<div class="row"><span class="shopprice">${coinSVG(15)}${item.price}</span><span class="ownedtag">Owned</span></div>`
     : `<div class="row"><span class="shopprice">${coinSVG(15)}${item.price}</span>
-        <button class="buybtn" data-buy="${item.id}" ${canAfford?'':'disabled'}>Buy</button></div>`;
+        <button class="buybtn" data-buy="${item.id}" ${canAfford && !needs?'':'disabled'}>${needs ? 'Needs the duckling' : 'Buy'}</button></div>`;
   return `<div class="shopcard ${isOwned?'owned':''}"><h4>${swatch}${esc(item.name)}</h4><p>${esc(item.desc)}</p>${bottom}</div>`;
 }
 function achievementsPage(){
@@ -1731,7 +1894,7 @@ function shopPage(){
     ['Animations', byCat('animation'), 'These used to just run on their own — unlock them cheapest first, in the order they used to fire.'],
     ['Accent colors', byCat('accent'), 'Rose and teal are the common tier. Violet and coral are rarer, and cost more.'],
     ['Effects', byCat('style'), 'Extras for making the tracker feel like yours.'],
-    ['Companion', byCat('companion'), 'The big one.']
+    ['Companion', byCat('companion'), byCat('companion').length > 1 ? 'Company while you work.' : 'The big one.']
   ];
   return `<button class="back" data-back>← Back to weeks</button>
   <div class="page shopwrap">
@@ -1766,11 +1929,12 @@ function draw(){
   updateCoinBadge();
   updateClaimDot();
   updateParticles();
-  syncDuckVisibility();
-  document.body.classList.remove('accent-rose','accent-teal','accent-violet','accent-coral');
-  const accentClass = { rose:'theme_rose', teal:'theme_teal', violet:'theme_violet', coral:'theme_coral' };
-  const acc = state.shop.accent;
-  if (acc && acc !== 'default' && owns(accentClass[acc])) document.body.classList.add('accent-'+acc);
+  syncPets();
+  document.body.classList.toggle('night', active('stars'));
+  PRICE_LISTS[NEWEST_PRICES].filter(i => i.cat === 'accent').forEach(i => {       // the newest list has every color
+    const key = i.id.replace('theme_','');
+    document.body.classList.toggle('accent-' + key, state.shop.accent === key && owns(i.id));
+  });
   renderTabs();
   $('#tabs').style.display = ui.page ? 'none' : 'flex';
   $('#panel').style.borderRadius = ui.page ? '14px' : '0 14px 14px 14px';
@@ -1875,8 +2039,9 @@ const importSource = () => {
   return r && r.setup.classes.some(c => !CLASSES.some(x => x.id === c.id)) ? r : null;
 };
 const importPicks = (r, have) => !r ? '' : `<fieldset class="picks"><legend>Import classes from ${esc(r.setup.title)}</legend>
-  ${r.setup.classes.filter(c => !have.includes(c.id)).map(c => `<label><input type="checkbox" value="${c.id}"><span class="swdot" style="--c:${c.color}"></span>${esc(c.name)}</label>`).join('')}</fieldset>
-  <div class="hint" style="margin-top:0">Copies names and colors only. Tasks, checkmarks and syllabi stay where they are.</div>`;
+  ${r.setup.classes.filter(c => !have.includes(c.id)).map(c => `<label><input type="checkbox" value="${c.id}"><span class="swdot" style="--c:${c.color}"></span>${esc(c.name)}</label>${
+    repeatsOf(r.progress, c.id).some(x => !x.e.until) ? `<label class="sub"><input type="checkbox" value="${c.id}|repeats"> and its weekly repeats</label>` : ''}`).join('')}</fieldset>
+  <div class="hint" style="margin-top:0">Copies names, colors and any repeats you tick. Other tasks, checkmarks and syllabi stay where they are.</div>`;
 
 function semesterModal(isNew){
   const s = isNew ? null : SETUP;
@@ -1903,13 +2068,14 @@ function readSemester(except){
 async function addSemester(){
   const s = readSemester(null); if (!s) return;
   const setup = { ...s, prices:NEWEST_PRICES, breaks:{}, classes:[], assignments:[], achievements:{ ladder:{}, extra:[] } };
-  const from = semesterBefore(s.start);
-  if (from) importInto(setup, from.setup, picked());
+  const ids = picked(), progress = blankState();
   if (!(await settled())) { formError('Your last changes are not saved yet. Try again in a moment.'); return; }
+  const from = semesterBefore(s.start);
   if (from && from.setup.types) setup.types = clone(from.setup.types);
+  if (from) importInto(setup, progress, from, ids);
   saving = true;
   try {
-    const r = await insertRow(setup, blankState());
+    const r = await insertRow(setup, progress);
     rows = [...rows, r].sort((a, b) => a.setup.start < b.setup.start ? -1 : 1);
     adopt(r); ui.page = null; closeModal(); showTracker();
     toast(`${s.title} added`);
@@ -1993,16 +2159,19 @@ function classesModal(){
   modal(`<h3>Classes</h3>
     ${CLASSES.map((c, i) => `<div class="listrow"><span class="swdot" style="--c:${c.color}"></span>
       <button class="l" data-row="${c.id}" aria-label="Edit ${esc(c.name)}">${esc(c.name)}</button>
+      ${c.pdf ? `<button class="mini" data-pdf-view="${c.id}" aria-label="Open the syllabus for ${esc(c.name)}">Syllabus</button>`
+        : state.syllabi[c.id] ? `<a class="mini" href="${esc(href(state.syllabi[c.id]))}" target="_blank" rel="noopener" aria-label="Open the syllabus for ${esc(c.name)}">Syllabus</a>` : ''}
       <button class="mini" data-shift="${c.id}|-1" ${i ? '' : 'disabled'} aria-label="Move ${esc(c.name)} up">↑</button>
       <button class="mini" data-shift="${c.id}|1" ${i < CLASSES.length-1 ? '' : 'disabled'} aria-label="Move ${esc(c.name)} down">↓</button></div>`).join('') || '<div class="setempty">No classes yet.</div>'}
     <div class="backuprow"><button class="btn" data-row="">Add class</button>${importSource() ? '<button class="btn sec" data-import>Import classes</button>' : ''}
       <button class="btn sec" data-close style="margin-left:auto">Done</button></div>`);
 }
 function colorPicks(current, used){
-  const color = current || Object.values(COLORS).find(v => !used.includes(v)) || COLORS.Blue;
-  const choices = Object.values(COLORS).includes(color) ? COLORS : { 'Current color':color, ...COLORS };
-  return `<fieldset class="colors"><legend>Color</legend>${Object.entries(choices).map(([n, v]) =>
-      `<input type="radio" name="rcolor" value="${v}" style="--c:${v}" aria-label="${n}" title="${n}" ${v === color ? 'checked' : ''}>`).join('')}</fieldset>`;
+  const color = current || Object.values(COLORS).find(v => !used.includes(v)) || COLORS.Blue, own = !Object.values(COLORS).includes(color);
+  return `<fieldset class="colors"><legend>Color</legend>${Object.entries(COLORS).map(([n, v]) =>
+      `<input type="radio" name="rcolor" value="${v}" style="--c:${v}" aria-label="${n}" title="${n}" ${v === color ? 'checked' : ''}>`).join('')}
+    <input type="radio" name="rcolor" id="rmine" value="${color}" style="--c:${color}" aria-label="Your own color" title="Your own color" ${own ? 'checked' : 'hidden'}>
+    <input type="color" id="rcustom" value="${/^#[0-9a-f]{6}$/i.test(color) ? color : COLORS.Blue}" aria-label="Pick any color" title="Pick any color"></fieldset>`;
 }
 function rowModal(id){
   const c = CLASSES.find(x => x.id === id);
@@ -2010,7 +2179,7 @@ function rowModal(id){
     <div class="f"><label>Name</label><input id="rn" value="${c ? esc(c.name) : ''}" placeholder="e.g. Biology" maxlength="40" autocomplete="off"></div>
     ${colorPicks(c && c.color, CLASSES.map(x => x.color))}
     <div class="f"><label>Syllabus link (optional)</label><input id="ru" value="${c ? esc(state.syllabi[id] || '') : ''}" placeholder="https://..." autocomplete="off"></div>
-    <div class="hint">Put the PDF somewhere online and paste the share link.</div>${ERR}
+    <div class="f" id="pdfBox">${pdfBox(c)}</div>${ERR}
     <div class="mrow">${c ? `<button class="btn del" data-row-delete="${id}">Delete</button>` : '<span style="margin-right:auto"></span>'}
       <button class="btn sec" data-close>Cancel</button><button class="btn" data-row-save="${c ? id : ''}">${c ? 'Save' : 'Add'}</button></div>`);
 }
@@ -2037,11 +2206,18 @@ function shiftRow(id, by){
   if (i < 0 || !CLASSES[j]) return;
   [CLASSES[i], CLASSES[j]] = [CLASSES[j], CLASSES[i]];
 }
-/* Copies names and colors. A class keeps its hidden id, which is safe because each semester is its own record. */
-function importInto(setup, from, ids){
-  from.classes.filter(c => ids.includes(c.id) && !setup.classes.some(x => x.id === c.id)).forEach(c => {
-    setup.classes.push(clone(c));
-    setup.achievements.ladder[c.id] = newLadder((from.achievements.ladder[c.id] || { title:c.name }).title);
+/* Copies names and colors, and weekly repeats where the list has `id|repeats` too.
+   A class keeps its hidden id, which is safe because each semester is its own record. */
+function importInto(setup, progress, from, ids){
+  const types = typesOf(setup).map(t => t.id);
+  from.setup.classes.filter(c => ids.includes(c.id) && !setup.classes.some(x => x.id === c.id)).forEach(c => {
+    const { pdf, ...copy } = clone(c);                  // the file stays with its own semester
+    setup.classes.push(copy);
+    setup.achievements.ladder[c.id] = newLadder((from.setup.achievements.ladder[c.id] || { title:c.name }).title);
+    if (ids.includes(c.id + '|repeats')) repeatsOf(from.progress, c.id).filter(r => !r.e.until).forEach(({ e, wd }) => {
+      const byDay = progress.template[c.id] = progress.template[c.id] || {};
+      (byDay[wd] = byDay[wd] || []).push({ x:e.x, t:types.includes(e.t) ? e.t : otherType(types), from:setup.start < TODAY ? TODAY : setup.start, ...(e.time && { time:e.time }) });
+    });
   });
 }
 function importModal(){
@@ -2049,30 +2225,53 @@ function importModal(){
     <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Cancel</button><button class="btn" data-import-save>Import</button></div>`);
 }
 /* A class's tasks are the ones shown in it now. Ones moved to another class stay there. */
-function removeRow(id){
+function removeTasks(id){
   rawItems().filter(a => a.c === id && !state.removed[a.id]).forEach(a => {
     const shown = allItems().find(x => x.id === a.id);
     if (shown.c !== id) a.custom ? a.c = shown.c : makeOwn(shown);
   });
+  /* An id can start with this class yet belong to a repeat that now sits in another one, or the reverse. */
+  const repeats = allRepeats(state).map(r => [r.series, r.c]);
+  const own = i => (repeats.find(([s]) => i.startsWith(s)) || [0, i.split('|')[1]])[1] === id;
   const gone = new Set([...allItems().filter(a => a.c === id), ...rawItems().filter(a => a.c === id)].map(a => a.id));
-  const dropped = new Set([...gone].filter(i => !isRepeat(i) || i.startsWith(`tpl|${id}|`)));
+  const dropped = new Set([...gone].filter(i => !isRepeat(i) || own(i)));
   gone.forEach(i => { if (!dropped.has(i)) state.removed[i] = 1; });     // one week of another class's repeat
   ['done','links','moved','recat','times'].forEach(k => gone.forEach(i => delete state[k][i]));
-  ['removed','times'].forEach(k => Object.keys(state[k]).filter(i => dropped.has(i) || i.startsWith(`tpl|${id}|`)).forEach(i => delete state[k][i]));
+  ['removed','times'].forEach(k => Object.keys(state[k]).filter(i => dropped.has(i) || (isRepeat(i) && own(i))).forEach(i => delete state[k][i]));
   state.custom = state.custom.filter(a => !gone.has(a.id));
-  delete state.template[id];
+  SETUP.assignments = SETUP.assignments.filter(a => !gone.has(a.id));
+  dropRepeats(state.template, c => c === id);
+}
+/* Only the class changes, so checkmarks, links, days and times all stay. */
+function moveTasks(id, to){
+  [...SETUP.assignments, ...state.custom, ...Object.values(state.recat)].forEach(a => { if (a.c === id) a.c = to; });
+  repeatsOf(state, id).forEach(r => { r.e.c = to; });
+}
+function removeRow(id, to){
+  to ? moveTasks(id, to) : removeTasks(id);
   delete state.syllabi[id];
   ACHIEVEMENTS.filter(a => a.cat === 'class' && (a.c === id || a.id.startsWith(`c_${id}_`))).forEach(a => delete state.claimed[a.id]);
-  SETUP.assignments = SETUP.assignments.filter(a => !gone.has(a.id));
   SETUP.classes = CLASSES.filter(c => c.id !== id);
   delete SETUP.achievements.ladder[id];
   SETUP.achievements.extra = SETUP.achievements.extra.filter(a => a.c !== id);
 }
-function deleteRow(id){
-  const c = CLASSES.find(x => x.id === id); if (!c) { toast(GONE); return; }
-  const l = allItems().filter(a => a.c === id), n = l.length, done = l.filter(a => isDone(a.id)).length;
-  const what = n ? `“${c.name}” and its ${n} task${n === 1 ? '' : 's'} (${done} finished)` : `“${c.name}”`;
-  if (attempt(() => removeRow(id), effect => confirm(`Delete ${what}?\n${effect || '\nYour coins and streak stay the same.'}\n\nA backup downloads first.`), true)) {
+function replaceRowModal(id){
+  const c = CLASSES.find(x => x.id === id), others = CLASSES.filter(x => x.id !== id), n = allItems().filter(a => a.c === id).length;
+  if (!c) { toast(GONE); return; }
+  if (!n || !others.length) { deleteRow(id); return; }
+  modal(`<h3>Delete ${esc(c.name)}</h3>
+    <div class="f"><label>What should happen to its ${n} task${n === 1 ? '' : 's'}?</label><select id="rto">${others.map(o => `<option value="${o.id}">Move to ${esc(o.name)}</option>`).join('')}<option value="">Delete them too</option></select></div>
+    <div class="hint">Moving keeps checkmarks, links, days, times and weekly repeats.</div>
+    <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Cancel</button><button class="btn" data-row-replace="${id}">Next</button></div>`);
+}
+function deleteRow(id, to){
+  const c = CLASSES.find(x => x.id === id), next = CLASSES.find(x => x.id === to);
+  if (!c || (to && (!next || to === id))) { toast(GONE); return; }
+  const l = allItems().filter(a => a.c === id), n = l.length, its = `its ${n} task${n === 1 ? '' : 's'} (${l.filter(a => isDone(a.id)).length} finished)`;
+  const what = next ? `“${c.name}” and move ${its} to “${next.name}”` : n ? `“${c.name}” and ${its}` : `“${c.name}”`;
+  const pdf = c.pdf ? `\n\nIts syllabus PDF is deleted too, and a backup can't bring it back.` : '';
+  if (attempt(() => removeRow(id, to), effect => confirm(`Delete ${what}?\n${effect || '\nYour coins and streak stay the same.'}${pdf}\n\nA backup downloads first.`), true)) {
+    if (c.pdf) spare.push(c.pdf.path);
     classesModal(); toast(`${c.name} deleted`);
   }
 }
@@ -2212,7 +2411,7 @@ const repeatStart = a => a.d < TODAY ? TODAY : a.d;
 function repeatProblem(a){
   const wd = weekdayKeyOf(a.d), from = repeatStart(a);
   if (from === a.d && BREAKS[a.d]) return "That day is a break, so a weekly repeat can't start there";
-  if (((state.template[a.c] || {})[wd] || []).some(e => e.x === a.x && !e.until)) return 'That already repeats every ' + WEEKDAY_FULL[wd];
+  if (repeatsOf(state, a.c).some(r => r.wd === wd && r.e.x === a.x && !r.e.until)) return 'That already repeats every ' + WEEKDAY_FULL[wd];
   if (!ALL_DAYS.some(d => d >= from && weekdayKeyOf(d) === wd && !BREAKS[d])) return 'There are no weeks left this semester to repeat in';
   return '';
 }
@@ -2263,10 +2462,10 @@ document.addEventListener('click', e => {
   const T = s => e.target.closest(s);
   let el;
 
-  if ((el = T('[data-page]'))) { ui.page = ui.page === el.dataset.page ? null : el.dataset.page; render(); window.scrollTo({top:0}); setTimeout(repositionDuck, 60); return; }
-  if (T('[data-back]'))       { ui.page = null; render(); setTimeout(repositionDuck, 60); return; }
-  if (T('[data-home]'))       { ui.page = null; ui.tab = NOW_WEEK; render(); window.scrollTo({top:0}); setTimeout(repositionDuck, 60); return; }
-  if ((el = T('[data-tab]')))  { ui.tab = +el.dataset.tab; ui.page = null; render(); setTimeout(repositionDuck, 60); return; }
+  if ((el = T('[data-page]'))) { ui.page = ui.page === el.dataset.page ? null : el.dataset.page; render(); window.scrollTo({top:0}); setTimeout(repositionPets, 60); return; }
+  if (T('[data-back]'))       { ui.page = null; render(); setTimeout(repositionPets, 60); return; }
+  if (T('[data-home]'))       { ui.page = null; ui.tab = NOW_WEEK; render(); window.scrollTo({top:0}); setTimeout(repositionPets, 60); return; }
+  if ((el = T('[data-tab]')))  { ui.tab = +el.dataset.tab; ui.page = null; render(); setTimeout(repositionPets, 60); return; }
   if ((el = T('[data-add]')))  { const [c,d] = el.dataset.add.split('|'); addModal(c,d); return; }
   if ((el = T('[data-row]')))  { e.preventDefault(); rowModal(el.dataset.row); return; }
   if (T('[data-semester]'))    { semesterModal(false); return; }
@@ -2287,7 +2486,11 @@ document.addEventListener('click', e => {
   if ((el = T('[data-save-semester]'))) { el.dataset.saveSemester ? addSemester() : saveSemester(); return; }
   if (T('[data-break-add]'))   { addBreak(); return; }
   if ((el = T('[data-break-remove]'))) { removeBreak(el.dataset.breakRemove); return; }
-  if ((el = T('[data-row-delete]'))) { deleteRow(el.dataset.rowDelete); return; }
+  if ((el = T('[data-row-delete]'))) { replaceRowModal(el.dataset.rowDelete); return; }
+  if ((el = T('[data-row-replace]'))) { deleteRow(el.dataset.rowReplace, $('#rto').value); return; }
+  if ((el = T('[data-pdf-view]')))   { viewPdf(el.dataset.pdfView); return; }
+  if ((el = T('[data-pdf-remove]'))) { removePdf(el.dataset.pdfRemove); return; }
+  if (T('[data-pdf-pick]'))    { $('#pdfFile').click(); return; }
   if ((el = T('[data-row-save]'))){
     const name = $('#rn').value.trim(), id = el.dataset.rowSave;
     if (!name) { formError('Give the class a name.'); return; }
@@ -2305,12 +2508,12 @@ document.addEventListener('click', e => {
   if (T('[data-import-save]')){
     const from = importSource(), ids = picked();
     if (!ids.length) { formError('Tick at least one class.'); return; }
-    if (from) importInto(SETUP, from.setup, ids);
+    if (from) importInto(SETUP, state, from, ids);
     applySetup(SETUP); save(); render(); classesModal(); return;
   }
   if (T('[data-clash-ok]')) { clash = []; $('#notice').innerHTML = ''; lockBehind(); return; }
   /* Selecting text and letting go outside the form is not a click outside it. */
-  if (T('[data-close]') || (e.target.matches('[data-scrim]') && pressed === e.target)) { closeModal(); return; }
+  if (T('[data-close]') || (e.target.matches('[data-scrim]') && pressed === e.target)) { if (!uploading) closeModal(); return; }
 
   if ((el = T('[data-toggle]'))){
     const id = el.dataset.toggle;
@@ -2424,8 +2627,9 @@ document.addEventListener('click', e => {
   }
   if ((el = T('[data-buy]'))){
     const item = SHOP.find(i => i.id === el.dataset.buy);
-    if (item && !owns(item.id) && coinBalance() >= item.price){
+    if (item && !owns(item.id) && (!item.needs || owns(item.needs)) && coinBalance() >= item.price){
       state.shop.owned.push(item.id);
+      turnOn(item.id);
       if (item.cat === 'accent') state.shop.accent = item.id.replace('theme_','');
       save(); render();
       toast(`Unlocked ${item.name}`);
@@ -2444,7 +2648,7 @@ document.addEventListener('click', e => {
   if (T('[data-restore]')) { $('#restoreFile').click(); return; }
   if ((el = T('[data-set-active]'))){
     const id = el.dataset.setActive;
-    state.shop.active[id] = active(id) ? false : true;
+    active(id) ? state.shop.active[id] = false : turnOn(id);
     save(); render();
     if (T('.modal')) settingsModal();
     return;
@@ -2473,11 +2677,24 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('submit', e => { if (e.target.id === 'signIn') { e.preventDefault(); signIn(e.target); } });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !$('#overlay').hidden) closeModal();
+  if (e.key === 'Escape' && !$('#overlay').hidden && !uploading) closeModal();
   if (e.key === 'Enter' && e.target.matches('[data-open]')) { e.preventDefault(); editModal(e.target.dataset.open); openedFrom = e.target.dataset.open; }
+});
+document.addEventListener('input', e => {
+  if (e.target.id !== 'rcustom') return;
+  const mine = $('#rmine');
+  mine.value = e.target.value; mine.style.setProperty('--c', e.target.value);
+  mine.hidden = false; mine.checked = true;
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'restoreFile' && e.target.files[0]){ restoreBackup(e.target.files[0]); e.target.value = ''; return; }
+  if (e.target.id === 'pdfFile' && e.target.files[0]){ uploadPdf(e.target.dataset.class, e.target.files[0]); e.target.value = ''; return; }
+  /* A class's repeats can't arrive without the class. */
+  if (e.target.matches('.picks input')){
+    const [id, extra] = e.target.value.split('|'), other = document.querySelector(`.picks input[value="${extra ? id : id + '|repeats'}"]`);
+    if (other && e.target.checked === !!extra) other.checked = !!extra;
+    return;
+  }
   if (e.target.id === 'semesterPick'){
     const id = e.target.value;
     if (id !== 'new') { switchTo(id); return; }
