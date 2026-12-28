@@ -96,9 +96,6 @@ a{color:inherit}
 .wkbar i{display:block;height:100%;border-radius:5px;background:var(--accent);transition:width .55s cubic-bezier(.22,1,.36,1)}
 .wkbar i.all{background:var(--good)}
 .wkhd .cnt{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
-.tools{display:flex;gap:6px}
-.tools button{font-size:11.5px;color:var(--dim);border:1px solid var(--line);border-radius:7px;padding:4px 9px}
-.tools button:hover{color:var(--txt);border-color:#39424F}
 
 .grid{display:grid;grid-template-columns:88px repeat(6,minmax(0,1fr));border:1px solid var(--line2);
   border-radius:11px;overflow:hidden;background:var(--cell)}
@@ -141,15 +138,12 @@ a{color:inherit}
 .item.exam{font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:10px}
 .item.paper{font-weight:600}
 .item.done .t{text-decoration:line-through;opacity:.42}
-.item .ed{flex:none;opacity:0;font-size:10px;line-height:1;padding:0 1px}
-.item:hover .ed{opacity:.5}
-.item .ed:hover{opacity:1}
 .item .lk{flex:none;opacity:.55;font-size:9px}
 .add{align-self:flex-start;font-size:14px;line-height:1;color:#5E6675;padding:1px 5px;border-radius:5px}
 .add:hover{color:var(--accent);background:rgba(124,155,255,.10)}
 .cell:not(:hover) .add{opacity:0}
-.cell:hover .add{opacity:1}
-@media(hover:none){.cell .add{opacity:1}.item .ed{opacity:.45}}
+.cell:hover .add,.cell .add.add:focus-visible{opacity:1}
+@media(hover:none){.cell .add{opacity:1}}
 
 /* ---------- mobile day list ---------- */
 .daylist{display:none;border:1px solid var(--line2);border-radius:11px;overflow:hidden;background:var(--cell)}
@@ -188,8 +182,6 @@ a{color:inherit}
 .cols div.cur{background:var(--accent)}
 .colslbl{display:flex;gap:3px;font-size:9px;color:var(--faint);margin-top:4px}
 .colslbl div{flex:1;text-align:center}
-.shopgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:16px}
-.slot{border:1px dashed var(--line);border-radius:11px;height:96px;display:grid;place-items:center;color:var(--faint);font-size:11px}
 
 /* ---------- modal ---------- */
 .scrim{position:fixed;inset:0;background:rgba(16,18,22,.72);display:grid;place-items:center;padding:18px;z-index:50;overflow:auto;backdrop-filter:blur(2px)}
@@ -346,9 +338,6 @@ body.accent-coral{--accent:#FF8F6B}
 .buybtn{padding:6px 13px;border-radius:8px;font-size:12px;font-weight:700;background:var(--accent);color:#1A1D23}
 .buybtn:disabled{background:#3C414D;color:var(--faint);cursor:not-allowed}
 .ownedtag{font-size:11px;font-weight:700;color:#7BE3A4;letter-spacing:.02em}
-.swatches{display:flex;gap:8px}
-.swatch{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer}
-.swatch.active{border-color:#fff}
 
 
 /* ---------- settings gear ---------- */
@@ -417,8 +406,6 @@ body.accent-coral{--accent:#FF8F6B}
 /* ---------- duckling ---------- */
 #duckHost{position:fixed;inset:0;pointer-events:none;z-index:40}
 .duck{position:fixed;width:34px;height:34px;transform:translate(-32%,-88%);transition:left .5s cubic-bezier(.22,1,.36,1),top .5s cubic-bezier(.22,1,.36,1)}
-.duck.land{animation:duckland .5s cubic-bezier(.34,1.56,.64,1)}
-@keyframes duckland{0%{transform:translate(-32%,-88%) scale(.4) rotate(-8deg)}60%{transform:translate(-32%,-88%) scale(1.12) rotate(4deg)}100%{transform:translate(-32%,-88%) scale(1) rotate(0)}}
 
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
@@ -474,6 +461,7 @@ body.accent-coral{--accent:#FF8F6B}
 </div>
 </div>
 <div id="overlay"></div>
+<div id="notice"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
 const TYPES = {
@@ -629,8 +617,10 @@ const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','
 const fmt = s => { const d = D(s); return `${MON[d.getMonth()]} ${d.getDate()}`; };
 const md  = s => { const d = D(s); return `${d.getMonth()+1}/${d.getDate()}`; };
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* A link typed without https:// would open as a page on this site. */
+const href = u => /^(?!javascript:)([a-z][a-z\d+.-]*:\/\/|mailto:)/i.test(u) ? u : 'https://' + u;
 const slug = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,26);
-const TODAY = S(new Date());
+let TODAY = S(new Date());
 
 const DAY_OFFSETS = [0,1,2,3,4,6];              // Mon Tue Wed Thu Fri Sun — no Saturday
 const DAY_NAMES   = ['Mon','Tue','Wed','Thu','Fri','Sun'];
@@ -723,6 +713,7 @@ function adopt(r){
 function showTracker(){
   $('#gate').innerHTML = '';
   $('#app').hidden = false;
+  $('#overlay').hidden = false;
   render();
   setTimeout(repositionDuck, 80);
 }
@@ -739,17 +730,32 @@ async function load(){
   finally { loading = false; }
 }
 
+/* The page can stay open past midnight, so move on to the new day. */
+function newDay(){
+  const now = S(new Date());
+  if (now === TODAY) return;
+  TODAY = now;
+  if (!row) return;
+  const onThisWeek = ui.tab === NOW_WEEK;
+  applySetup(SETUP);
+  if (onThisWeek) ui.tab = NOW_WEEK;
+  render();
+}
+setInterval(newDay, 60000);
+
 /* Picks up changes made on another device, unless something here is still unsaved. */
 async function refresh(){
+  newDay();
   if (loading || saving || !row || unsaved()) return;
   loading = true;
   try {
     const r = await fetchRow();
     if (unsaved() || saving) return;
     if (!r) { row = null; emptyGate(); return; }
-    const changed = r.id !== row.id || r.version !== row.version;
-    if (changed) adopt(r);
-    if (changed || $('#app').hidden) showTracker();
+    /* A slow reply can be older than a save that finished meanwhile. */
+    const newer = r.id !== row.id || r.version > row.version;
+    if (newer) adopt(r);
+    if (newer || $('#app').hidden) showTracker();
   } catch(e){ fail(e); }
   finally { loading = false; }
 }
@@ -810,17 +816,23 @@ function describeChanges(from, to){
   if (from.shop.accent !== to.shop.accent || differs(from.shop.active, to.shop.active)) out.push('Changed color or animation settings');
   return [...new Set(out)];
 }
+let clash = [];
+/* Sits above any open form, and only "Got it" closes it: this is the only copy. */
 function conflictModal(redo){
-  if (!redo.length) return;
-  modal(`<h3>Another device saved first</h3>
+  clash = [...new Set([...clash, ...redo])];
+  if (!clash.length) return;
+  $('#notice').innerHTML = `<div class="scrim"><div class="modal" role="alertdialog" aria-modal="true" aria-label="Another device saved first">
+    <h3>Another device saved first</h3>
     <p class="gatetext">You're now seeing the newer version. These changes from this device were not saved, so please redo any you still want:</p>
-    <ul class="redo">${redo.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-    <div class="mrow"><button class="btn" data-close style="margin-left:auto">Got it</button></div>`);
+    <ul class="redo">${clash.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    <div class="mrow"><button class="btn" data-clash-ok style="margin-left:auto">Got it</button></div></div></div>`;
+  lockBehind();
+  $('#notice').querySelector('button').focus();
 }
 
 /* ================= screens shown instead of the tracker ================= */
 function gate(title, text, body){
-  closeModal();
+  $('#overlay').hidden = true;          // an open form comes back with the tracker
   $('#app').hidden = true;
   $('#gate').innerHTML = `<main class="gate"><h1>${title}</h1><p class="gatetext">${text}</p>${body}</main>`;
   const f = $('#gate').querySelector('input:not([hidden]),button'); if (f) f.focus();
@@ -847,6 +859,7 @@ function signInGate(text){
 }
 const RESTORE_INPUT = '<input type="file" id="restoreFile" accept=".json,application/json" aria-label="Backup file" hidden>';
 function emptyGate(){
+  closeModal();
   gate('Nothing here yet', 'Restore your semester file to get started.',
     `<div class="mrow"><button class="btn" data-restore>Restore backup</button><button class="btn sec" data-signout>Sign out</button></div>${RESTORE_INPUT}`);
 }
@@ -861,9 +874,9 @@ async function signIn(form){
     err.textContent = error.status === 400 ? 'That email or password is not right.' : error.message;
     return;
   }
-  /* Signed back in part-way through a save: finish it rather than reloading over it. */
-  if (row && row.user === data.user.id && unsaved()) flush();
-  else { row = null; load(); }
+  /* Same person signing back in: finish any save and keep an open form. */
+  if (row && row.user === data.user.id) retry();
+  else { row = null; closeModal(); load(); }
 }
 async function signOut(){
   await flush();
@@ -903,7 +916,7 @@ function downloadBackup(){
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ format:2, setup:SETUP, progress:JSON.parse(snapshot()) })], { type:'application/json' }));
   a.download = `semester-tracker-backup-${TODAY}.json`;
   a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);     // phones ask before downloading
 }
 
 /* Returns { setup, progress }, or throws if the file isn't a tracker backup.
@@ -956,8 +969,9 @@ async function restoreBackup(file){
   const setup = next.setup || SETUP;
   const dropped = dropUnknownClasses(next.progress, setup.classes);
   if ((row || dropped) && !confirm(
-    (row ? 'Replace everything in this tracker with the backup? This cannot be undone.' : 'Restore this backup?')
+    (row ? 'Replace everything in this tracker with the backup? Your current version will be downloaded first, so you can go back to it.' : 'Restore this backup?')
     + (dropped ? `\n\n${dropped} added task(s) belong to a class that is not in this semester and will be left out.` : ''))) return;
+  if (row) downloadBackup();
   const patch = { name:setup.title, setup, progress:next.progress };
   saving = true;
   try {
@@ -985,14 +999,15 @@ function templateItems(){
       const idx = WEEKDAY_KEY.indexOf(wd); if (idx < 0) return;
       list.forEach((entry, k) => WEEKS.forEach(w => {
         const date = w.days[idx];
-        if (BREAKS[date]) return;
-        out.push({ c:cls, d:date, t:entry.t, x:entry.x, id:`tpl|${cls}|${wd}|${k}|${date}`, tpl:true });
+        if (BREAKS[date] || date < entry.from || date > entry.until) return;
+        out.push({ c:cls, d:date, t:entry.t, x:entry.x, id:`tpl|${cls}|${wd}|${k}|${date}`, tpl:!entry.until });
       }));
     });
   });
   return out;
 }
-const allItems = () => [...BASE, ...templateItems(), ...state.custom]
+const rawItems = () => [...BASE, ...templateItems(), ...state.custom];
+const buildItems = () => rawItems()
   .filter(a => !state.removed[a.id])
   .map(a => {
     const mv = state.moved[a.id], rc = (state.recat || {})[a.id];
@@ -1006,6 +1021,8 @@ const allItems = () => [...BASE, ...templateItems(), ...state.custom]
     if (rc && rc.t) out.t = rc.t;
     return out;
   });
+let drawing = null;       // the finished list, reused only while one redraw runs
+const allItems = () => drawing || buildItems();
 const itemsOn = (date, cls) => allItems().filter(a => a.d === date && (!cls || a.c === cls));
 const isDone = id => !!state.done[id];
 const clsOf = id => CLASSES.find(c => c.id === id) || CLASSES[0];
@@ -1097,10 +1114,10 @@ function itemHTML(a){
   const done = isDone(a.id);
   const url = state.links[a.id] || '';
   const label = url
-    ? `<a class="t" href="${esc(url)}" target="_blank" rel="noopener">${esc(a.x)}</a>`
+    ? `<a class="t" href="${esc(href(url))}" target="_blank" rel="noopener">${esc(a.x)}</a>`
     : `<span class="t">${esc(a.x)}</span>`;
-  return `<div class="item ${a.t} ${done?'done':''}" style="--ib:${ty.bg};--if:${ty.fg};--ibd:${ty.bd}" data-open="${esc(a.id)}">
-    <button class="box ${done?'on':''}" data-toggle="${esc(a.id)}" aria-label="Done">${CHECK}</button>
+  return `<div class="item ${a.t} ${done?'done':''}" style="--ib:${ty.bg};--if:${ty.fg};--ibd:${ty.bd}" data-open="${esc(a.id)}" tabindex="0" role="group" aria-label="${esc(a.x)}, press Enter to edit">
+    <button class="box ${done?'on':''}" data-toggle="${esc(a.id)}" role="checkbox" aria-checked="${done}" aria-label="Done: ${esc(a.x)}">${CHECK}</button>
     ${label}${url?'<span class="lk">↗</span>':''}
   </div>`;
 }
@@ -1120,13 +1137,13 @@ function weekBlock(wi, label){
   CLASSES.forEach(c => {
     const syl = state.syllabi[c.id];
     g += `<div class="cls" style="--c:${c.color}" title="${esc(c.full)}"><b>${esc(c.name)}</b>${
-      syl ? `<a href="${esc(syl)}" target="_blank" rel="noopener">syllabus ↗</a>`
+      syl ? `<a href="${esc(href(syl))}" target="_blank" rel="noopener">syllabus ↗</a> <a href="#" data-syl="${c.id}" aria-label="Edit syllabus link">edit</a>`
           : `<a href="#" data-syl="${c.id}">+ syllabus</a>`}</div>`;
     w.days.forEach(d => {
       const dp = prog([d]);
       const full = dp.total && dp.done === dp.total;
       g += `<div class="cell ${d===TODAY?'now':''} ${BREAKS[d]?'brk':''} ${full?'cleared':''}" data-cellday="${d}">${
-        itemsOn(d, c.id).map(itemHTML).join('')}<button class="add" data-add="${c.id}|${d}">+</button></div>`;
+        itemsOn(d, c.id).map(itemHTML).join('')}<button class="add" data-add="${c.id}|${d}" aria-label="Add to ${esc(c.name)}, ${DAY_LABEL[d]}">+</button></div>`;
     });
   });
 
@@ -1520,6 +1537,18 @@ function shopPage(){
 
 /* ================= render ================= */
 function render(){
+  /* A redraw replaces the buttons, so put keyboard focus back where it was. */
+  const at = document.activeElement && document.activeElement.closest('#panel [data-toggle], #panel [data-open]');
+  drawing = null;
+  drawing = buildItems();
+  try { draw(); } finally { drawing = null; }
+  if (at) focusItem(at.dataset.toggle ? 'toggle' : 'open', at.dataset.toggle || at.dataset.open);
+}
+function focusItem(kind, id){
+  const el = [...document.querySelectorAll(`#panel [data-${kind}]`)].find(n => n.dataset[kind] === id && n.offsetParent);
+  if (el) el.focus({ preventScroll:true });
+}
+function draw(){
   $('#tagline').textContent = ui.page ? '' : `week ${WEEKS[ui.tab].n} of ${WEEK_COUNT}`;
   document.querySelectorAll('.links button').forEach(b => {
     if (b.hasAttribute('data-home')) b.classList.toggle('on', !ui.page && ui.tab === NOW_WEEK);
@@ -1553,9 +1582,23 @@ function render(){
 }
 
 /* ================= modals ================= */
-const closeModal = () => { $('#overlay').innerHTML = ''; };
+/* Whatever sits behind a form or notice can't be clicked or reached by keyboard. */
+function lockBehind(){
+  $('#overlay').inert = !!$('#notice').innerHTML;
+  $('#app').inert = !!($('#overlay').innerHTML || $('#notice').innerHTML);
+}
+let openedFrom = null;      // task to return to when a form was opened by keyboard
+const closeModal = () => {
+  $('#overlay').innerHTML = '';
+  lockBehind();
+  if (openedFrom) { focusItem('open', openedFrom); openedFrom = null; }
+};
 function modal(html){
-  $('#overlay').innerHTML = `<div class="scrim" data-scrim><div class="modal">${html}</div></div>`;
+  $('#overlay').innerHTML = `<div class="scrim" data-scrim><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
+  lockBehind();
+  $('#overlay').querySelectorAll('.f label').forEach(l => {
+    const field = l.parentElement.querySelector('input,select'); if (field) l.htmlFor = field.id;
+  });
   const f = $('#overlay').querySelector('input,select'); if (f) f.focus();
 }
 function addModal(cls,date){
@@ -1588,7 +1631,7 @@ function editModal(id){
     <div class="f"><label>Move to</label><select id="mmove">${ALL_DAYS.map(d=>`<option value="${d}" ${d===cur?'selected':''}>${DAY_LABEL[d]}${BREAKS[d]?' · '+BREAKS[d]:''}</option>`).join('')}</select></div>
     <div class="f repeatrow">
       <div><label style="margin:0 0 2px">Repeats weekly</label><div class="hint" style="margin:0">${repeatNote}</div></div>
-      <button type="button" class="switch ${a.tpl?'on':''}" data-repeat-toggle="${esc(id)}" role="switch" aria-checked="${a.tpl?'true':'false'}"><span class="knob"></span></button>
+      <button type="button" class="switch ${a.tpl?'on':''}" data-repeat-toggle="${esc(id)}" role="switch" aria-label="Repeats weekly" aria-checked="${a.tpl?'true':'false'}"><span class="knob"></span></button>
     </div>
     <div class="mrow"><button class="btn del" data-remove="${esc(id)}">Delete</button>
       <button class="btn sec" data-close>Cancel</button><button class="btn" data-save-edit="${esc(id)}">Save</button></div>`);
@@ -1613,7 +1656,7 @@ function settingsModal(){
 
   const toggleRow = item => `<div class="setrow"><span class="l">${esc(item.name)}</span>
     <button type="button" class="switch ${active(item.id)?'on':''}" data-set-active="${item.id}"
-      role="switch" aria-checked="${active(item.id)?'true':'false'}"><span class="knob"></span></button></div>`;
+      role="switch" aria-label="${esc(item.name)}" aria-checked="${active(item.id)?'true':'false'}"><span class="knob"></span></button></div>`;
 
   modal(`<h3>Settings</h3>
     <div class="setsec"><h4>Accent color</h4>${accentHTML}</div>
@@ -1630,8 +1673,83 @@ function settingsModal(){
     </div>
     <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Done</button></div>`);
 }
+/* ================= changing items ================= */
+/* Our own tasks are changed directly. Everything else keeps its original record
+   and gets an override, which is dropped again once it matches the original. */
+function moveItem(id, to){
+  const src = rawItems().find(a => a.id === id); if (!src) return;
+  if (src.custom) src.d = to;
+  if (src.d === to) delete state.moved[id]; else state.moved[id] = to;
+}
+/* Swaps an original or repeating item for one of our own, keeping its checkmark and link. */
+function makeOwn(a, change){
+  const n = { c:a.c, d:a.d, t:a.t, x:a.x, ...change, custom:true };
+  if (a.final) n.final = true;
+  n.id = 'c|' + makeId(n) + '|' + Date.now().toString(36) + state.custom.length.toString(36);
+  if (state.done[a.id]) state.done[n.id] = 1;
+  if (state.links[a.id]) state.links[n.id] = state.links[a.id];
+  ['done','links','moved','recat'].forEach(k => delete state[k][a.id]);
+  state.removed[a.id] = 1;
+  state.custom.push(n);
+  return n.id;
+}
+/* Returns false if the item is gone, e.g. deleted on another device. */
+function saveEdit(id, { x, u, c, t, d }){
+  const src = rawItems().find(a => a.id === id);
+  if (!src || state.removed[id]) return false;
+  if (!src.custom && x && x !== src.x) id = makeOwn(src, { x, c, t, d });
+  else {
+    delete state.recat[id];
+    if (src.custom) Object.assign(src, { x:x || src.x, c, t });
+    else if (c !== src.c || t !== src.t)
+      state.recat[id] = { ...(c !== src.c && { c }), ...(t !== src.t && { t }) };
+    moveItem(id, d);
+  }
+  u ? state.links[id] = u : delete state.links[id];
+  return true;
+}
+/* A repeat never fills in weeks that have already gone by. */
+const repeatStart = a => a.d < TODAY ? TODAY : a.d;
+function repeatProblem(a){
+  const wd = weekdayKeyOf(a.d), from = repeatStart(a);
+  if (from === a.d && BREAKS[a.d]) return "That day is a break, so a weekly repeat can't start there";
+  if (((state.template[a.c] || {})[wd] || []).some(e => e.x === a.x && !e.until)) return 'That already repeats every ' + WEEKDAY_FULL[wd];
+  if (!ALL_DAYS.some(d => d >= from && weekdayKeyOf(d) === wd && !BREAKS[d])) return 'There are no weeks left this semester to repeat in';
+  return '';
+}
+/* Repeats keep a first and last day instead of being deleted, so past weeks and
+   their checkmarks stay put and no id is ever handed to a different task. */
+function toggleRepeat(a){
+  if (a.tpl){
+    const [, cls, wd, k, date] = a.id.split('|');
+    const series = `tpl|${cls}|${wd}|${k}|`;
+    /* Later weeks go away, except work already finished, which becomes ordinary tasks. */
+    allItems().filter(i => i.id.startsWith(series) && i.id.slice(series.length) > date && isDone(i.id)).forEach(i => makeOwn(i));
+    state.template[cls][wd][k].until = date;
+    return;
+  }
+  const wd = weekdayKeyOf(a.d), from = repeatStart(a);
+  const byDay = state.template[a.c] = state.template[a.c] || {};
+  const list = byDay[wd] = byDay[wd] || [];
+  const series = `tpl|${a.c}|${wd}|${list.length}|`, newId = series + a.d;
+  /* Older versions reused ids, so clear anything left over from a deleted repeat. */
+  ['done','removed','links','moved','recat'].forEach(k =>
+    Object.keys(state[k]).filter(i => i.startsWith(series)).forEach(i => delete state[k][i]));
+  list.push({ x:a.x, t:a.t, from });
+  if (from !== a.d) return;                // a past task stays as it was
+  if (state.done[a.id]) state.done[newId] = 1;
+  if (state.links[a.id]) state.links[newId] = state.links[a.id];
+  ['done','links','moved','recat'].forEach(k => delete state[k][a.id]);
+  if (a.custom) state.custom = state.custom.filter(i => i.id !== a.id);
+  else state.removed[a.id] = 1;
+}
+
 /* ================= events ================= */
+const GONE = 'That task was deleted on another device, so nothing was saved';
+let pressed = null, justDragged = false;
+document.addEventListener('pointerdown', e => { pressed = e.target; }, true);
 document.addEventListener('click', e => {
+  if (justDragged) return;
   const T = s => e.target.closest(s);
   let el;
 
@@ -1641,7 +1759,9 @@ document.addEventListener('click', e => {
   if ((el = T('[data-tab]')))  { ui.tab = +el.dataset.tab; ui.page = null; render(); setTimeout(repositionDuck, 60); return; }
   if ((el = T('[data-add]')))  { const [c,d] = el.dataset.add.split('|'); addModal(c,d); return; }
   if ((el = T('[data-syl]')))  { e.preventDefault(); syllabusModal(el.dataset.syl); return; }
-  if (T('[data-close]') || e.target.matches('[data-scrim]')) { closeModal(); return; }
+  if (T('[data-clash-ok]')) { clash = []; $('#notice').innerHTML = ''; lockBehind(); return; }
+  /* Selecting text and letting go outside the form is not a click outside it. */
+  if (T('[data-close]') || (e.target.matches('[data-scrim]') && pressed === e.target)) { closeModal(); return; }
 
   if ((el = T('[data-toggle]'))){
     const id = el.dataset.toggle;
@@ -1718,54 +1838,7 @@ document.addEventListener('click', e => {
   }
   if ((el = T('[data-save-edit]'))){
     const id = el.dataset.saveEdit, x = $('#mx').value.trim(), u = $('#mu').value.trim();
-    const moveTo = $('#mmove') ? $('#mmove').value : null;
-    const newC = $('#mrc') ? $('#mrc').value : null;
-    const newT = $('#mrt') ? $('#mrt').value : null;
-    const a = allItems().find(y => y.id === id);
-
-    /* Fold the picked row/type into an override entry, or clear it when the
-       selections are back to what the underlying item already says. */
-    const applyRecat = (targetId, baseC, baseT) => {
-      const rc = {};
-      if (newC && newC !== baseC) rc.c = newC;
-      if (newT && newT !== baseT) rc.t = newT;
-      if (Object.keys(rc).length) state.recat[targetId] = rc;
-      else delete state.recat[targetId];
-    };
-
-    if (a && x && x !== a.x){
-      if (a.custom){
-        a.x = x;
-        if (newC) a.c = newC;          // custom rows are ours to edit directly
-        if (newT) a.t = newT;
-        delete state.recat[id];
-      } else {
-        state.removed[id] = 1;
-        const n = { c:newC || a.c, d:a.d, t:newT || a.t, x, custom:true };
-        n.id = 'c|' + makeId(n) + '|' + Date.now().toString(36);
-        state.custom.push(n);
-        if (u) state.links[n.id] = u;
-        if (moveTo && moveTo !== n.d) state.moved[n.id] = moveTo;
-        if (state.done[id]) { state.done[n.id] = 1; delete state.done[id]; }
-        delete state.recat[id];
-        save(); closeModal(); render(); return;
-      }
-    } else if (a){
-      if (a.custom){
-        if (newC) a.c = newC;
-        if (newT) a.t = newT;
-        delete state.recat[id];
-      } else {
-        const src = [...BASE, ...templateItems()].find(y => y.id === id) || a;
-        applyRecat(id, src.c, src.t);
-      }
-    }
-
-    u ? state.links[id] = u : delete state.links[id];
-    if (a && moveTo){
-      if (moveTo !== a.d) state.moved[id] = moveTo;
-      else delete state.moved[id];
-    }
+    if (!saveEdit(id, { x, u, c:$('#mrc').value, t:$('#mrt').value, d:$('#mmove').value })) { toast(GONE); return; }
     save(); closeModal(); render(); return;
   }
   if (T('[data-settings]')){ settingsModal(); return; }
@@ -1822,38 +1895,11 @@ document.addEventListener('click', e => {
     return;
   }
   if ((el = T('[data-repeat-toggle]'))){
-    const id = el.dataset.repeatToggle;
-    const a = allItems().find(x => x.id === id); if (!a) { closeModal(); return; }
-
-    if (a.tpl){
-      /* turning OFF: stop the series, keep today's occurrence as a one-off */
-      const [, cls, wd, kStr] = a.id.split('|');
-      const k = parseInt(kStr, 10);
-      const n = { c:a.c, d:a.d, t:a.t, x:a.x, custom:true };
-      n.id = 'c|' + makeId(n) + '|' + Date.now().toString(36);
-      if (state.done[id]) state.done[n.id] = 1;
-      if (state.links[id]) state.links[n.id] = state.links[id];
-      state.custom.push(n);
-      if (state.template[cls] && state.template[cls][wd]){
-        state.template[cls][wd].splice(k, 1);
-        if (!state.template[cls][wd].length) delete state.template[cls][wd];
-        if (!Object.keys(state.template[cls]).length) delete state.template[cls];
-      }
-      toast('Stopped repeating — kept this one');
-    } else {
-      /* turning ON: fold this item into the weekly template */
-      const wd = weekdayKeyOf(a.d);
-      state.template[a.c] = state.template[a.c] || {};
-      const arr = state.template[a.c][wd] = state.template[a.c][wd] || [];
-      const k = arr.length;
-      arr.push({ x:a.x, t:a.t });
-      const newId = `tpl|${a.c}|${wd}|${k}|${a.d}`;
-      if (a.custom) state.custom = state.custom.filter(it => it.id !== id);
-      else state.removed[id] = 1;
-      if (state.done[id]) { state.done[newId] = 1; delete state.done[id]; }
-      if (state.links[id]) { state.links[newId] = state.links[id]; delete state.links[id]; }
-      toast(`Now repeats every ${WEEKDAY_FULL[wd]}`);
-    }
+    const a = allItems().find(x => x.id === el.dataset.repeatToggle); if (!a) { toast(GONE); return; }
+    const problem = a.tpl ? '' : repeatProblem(a);
+    if (problem) { toast(problem); return; }
+    toggleRepeat(a);
+    toast(a.tpl ? 'Stopped repeating — kept this one and earlier ones' : `Now repeats every ${WEEKDAY_FULL[weekdayKeyOf(a.d)]}`);
     save(); closeModal(); render(); return;
   }
   if ((el = T('[data-remove]'))){
@@ -1870,7 +1916,10 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('submit', e => { if (e.target.id === 'signIn') { e.preventDefault(); signIn(e.target); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); } });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#overlay').hidden) closeModal();
+  if (e.key === 'Enter' && e.target.matches('[data-open]')) { e.preventDefault(); editModal(e.target.dataset.open); openedFrom = e.target.dataset.open; }
+});
 document.addEventListener('change', e => {
   if (e.target.id === 'restoreFile' && e.target.files[0]){ restoreBackup(e.target.files[0]); e.target.value = ''; return; }
   /* Only wired for the Add modal's Row selector — switching to Other mid-fill
@@ -1902,7 +1951,7 @@ document.addEventListener('change', e => {
 
   document.addEventListener('pointerdown', e => {
     if (e.button != null && e.button !== 0) return;
-    if (e.target.closest('.box, .ed, a')) return;
+    if (e.target.closest('.box, a')) return;
     const item = e.target.closest('.item');
     if (!item) return;
     const box = item.querySelector('[data-toggle]');
@@ -1959,14 +2008,12 @@ document.addEventListener('change', e => {
   }, { passive:false });
 
   const finish = () => {
+    if (live) { justDragged = true; setTimeout(() => { justDragged = false; }, 0); }
     if (src && live && target){
       const to = target.dataset.cellday;
       const item = allItems().find(a => a.id === src.id);
       if (item && item.d !== to){
-        if (item.custom){
-          const c = state.custom.find(a => a.id === src.id);
-          if (c) c.d = to; else state.moved[src.id] = to;
-        } else state.moved[src.id] = to;
+        moveItem(src.id, to);
         save();
         clearTarget(); clearTabHover();
         cleanup();
