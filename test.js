@@ -244,6 +244,72 @@ const test = async (name, body) => {
     const del = id => attempt(() => { state.removed[id] = 1; delete state.done[id]; }, (e, coins) => !coins || confirm(e));
     del('mine'); assert.equal(asked, ''); state.done.base = 1; del('base'); assert.match(asked, /Coins: 4 → 0/);`);
 
+  // ---- assignment types
+  await test('a semester without types keeps the first 10 as they were, and opening or re-saving one writes nothing', `
+    const before = JSON.stringify(dbs); assert.equal(Object.keys(TYPES).join(), 'read,src,online,sheet,watch,study,quiz,paper,task,exam'); assert.deepEqual(copy(TYPES), copy(FIRST_TYPES));
+    assert.equal(ACHIEVEMENTS.map(a => a.id).join(), GENERAL_ACH.map(a => a.id).join()); typesModal(); typeModal('read');
+    assert.ok(saveType('read', { label:'Reading', color:TYPES.read.fg })); assert.ok(!unsaved()); await flush(); assert.equal(JSON.stringify(dbs), before); assert.equal(SETUP.types, undefined);`);
+  await test('renaming and recoloring Exam keeps its 3 coins, and only the new color changes', `
+    state.custom.push(item('e','2030-01-10',{ t:'exam', custom:true })); state.done.e = 1; saveType('exam', { label:'<b>Test', color:TYPES.exam.fg });
+    assert.equal(coinValue(find('e')), 3); assert.equal(TYPES.exam.bg, FIRST_TYPES.exam.bg); assert.match(itemHTML(find('e')), /class="item exam /); assert.match(statsPage(), /&lt;b&gt;Test/);
+    typesModal(); assert.ok(!$('#overlay').innerHTML.includes('<b>Test')); saveType('exam', { label:'Test', color:COLORS.Blue }); assert.equal(TYPES.exam.bg, COLORS.Blue + '21');
+    assert.deepEqual(copy(TYPES.read), copy(FIRST_TYPES.read)); await flush(); assert.deepEqual(copy(db.setup.types[9]), { id:'exam', label:'Test', color:COLORS.Blue }); assert.equal(db.setup.types.length, 10);`);
+  await test('every color gives text that reads well on the page', `
+    const rgb = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16) / 255), light = l => l.map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055) ** 2.4).reduce((s, v, i) => s + v * [.2126,.7152,.0722][i], 0);
+    Object.values(COLORS).forEach(c => { const t = tint(c); assert.match(t.fg, /^#[0-9a-f]{6}$/); assert.ok((light(rgb(t.fg)) + .05) / (light(rgb(c).map((v, i) => v*.13 + rgb('#31353F')[i]*.87)) + .05) >= 4.5, c); });`);
+  await test('removing a type changes its tasks everywhere and keeps checkmarks, links and days', `
+    SETUP.assignments[0].t = 'read'; state.custom[0].t = 'read'; state.recat.final = { t:'read' }; state.moved.base = '2030-01-10'; state.links.mine = 'a.example';
+    state.template = { one:{ mon:[{ x:'A', t:'read' }, { x:'Old', t:'read', until:'2030-01-07' }], tue:[{ x:'B', t:'quiz' }] } };
+    state.done.base = state.done.final = state.done['tpl|one|mon|0|2030-01-14'] = 1; state.claimed = { t_read_10:1, t_read_20:1, t_quiz_5:1 }; useSetup(SETUP);
+    const keep = () => JSON.stringify([state.done, state.links, state.moved, state.removed, allItems().map(a => a.id + a.d)]), was = keep(), n = typeCount('read'), coins = coinBalance();
+    replaceTypeModal('read'); assert.match($('#overlay').innerHTML, new RegExp('its ' + n + ' tasks')); assert.ok(TYPES.read);
+    answer = false; deleteType('read', 'sheet'); assert.equal(downloads, 0); assert.ok(TYPES.read && SETUP.types === undefined); assert.equal(state.custom[0].t, 'read');
+    let kept = null; const real = downloadBackup; downloadBackup = () => { downloads++; kept = copy(backupData()); }; answer = true;
+    try { deleteType('read', 'sheet'); } finally { downloadBackup = real; } assert.equal(downloads, 1); assert.equal(kept.semesters[0].setup.assignments[0].t, 'read');
+    assert.match(asked, new RegExp('Its ' + n + ' tasks will become “Worksheet”')); assert.match(asked, new RegExp('Coins: ' + coins + ' → ' + (coins - 4))); assert.equal(coinBalance(), coins - 4);
+    assert.equal(SETUP.assignments[0].t + state.custom[0].t + state.recat.final.t + state.template.one.mon.map(e => e.t).join(''), 'sheet'.repeat(5)); assert.equal(state.template.one.tue[0].t, 'quiz');
+    assert.equal(keep(), was); assert.deepEqual({ ...state.claimed }, { t_read_20:1, t_quiz_5:1 });
+    assert.equal(ACHIEVEMENTS.filter(a => a.id.startsWith('t_read')).map(a => a.name).join(), 'Well Read'); await flush(); assert.ok(!db.setup.types.some(t => t.id === 'read'));`);
+  await test('a claimed Well Read stays after switching away and back, and an unclaimed Sheet Stack hides', `
+    state.claimed.t_read_20 = 1; deleteType('read', 'quiz'); deleteType('sheet', 'quiz'); const shown = () => ACHIEVEMENTS.map(a => a.id).filter(i => /^t_(read|sheet)/.test(i)).join();
+    assert.equal(shown(), 't_read_20'); await addNext(); assert.equal(shown(), ''); await switchTo('r'); assert.equal(shown(), 't_read_20'); await switchTo('r2'); streak(); assert.equal(shown(), '');`);
+  await test('when the default type is removed the first one takes over, and the last cannot be removed', `
+    replaceTypeModal('src'); assert.match(asked, /Remove the type “Source”/); assert.ok(!TYPES.src);
+    deleteType('task', 'quiz'); assert.equal(otherType(), 'read'); addModal('other','2030-01-08'); assert.match($('#overlay').innerHTML, /value="read" selected/);
+    state.custom.push(item('odd','2030-01-08',{ t:'gone', custom:true })); assert.ok(itemHTML(find('odd')).includes(TYPES.read.fg)); state.custom.pop();
+    type({ mt:'task' }); assert.equal(chosenType('#mt'), 'read');
+    Object.keys(TYPES).slice(1).forEach(id => deleteType(id, 'read')); assert.equal(Object.keys(TYPES).join(), 'read'); const before = snapshot(), n = downloads;
+    replaceTypeModal('read'); assert.match($('#ferr').textContent, /at least one/); deleteType('read', 'read'); assert.equal(snapshot(), before); assert.equal(downloads, n);`);
+  await test('a type added in the page pays 4 coins first, and its achievements follow its name', `
+    saveType('', { label:'Lab', color:COLORS.Teal }); const t = SETUP.types[10].id; assert.match(t, /^type-[\\w-]+$/);
+    for (let i = 0; i < 10; i++) { state.custom.push(item('n' + i,'2030-01-10',{ t, custom:true })); state.done['n' + i] = 1; }
+    const a = claimable().filter(x => x.id.startsWith('t_' + t)); assert.equal(a.length, 1); assert.equal(rewardOf(a[0]), 4); saveType(t, { label:'Practical', color:COLORS.Teal });
+    const l = ACHIEVEMENTS.filter(x => x.id.startsWith('t_' + t)); assert.equal(l.map(x => x.id.split('_').pop() + '/' + rewardOf(x)).join(), '10/4,25/8,50/14'); assert.match(l[0].name + l[0].desc, /Practical.*Practical/);
+    state.claimed[l[0].id] = 1; deleteType(t, 'quiz'); assert.ok(!Object.keys(state.claimed).length); assert.equal(typeCount('quiz'), 10);`);
+  await test('a new semester copies the types of the one before it, and then keeps its own', `
+    saveType('', { label:'Lab', color:COLORS.Teal }); deleteType('read', 'quiz'); const own = copy(SETUP.types); await addNext(); assert.deepEqual(copy(SETUP.types), own); assert.ok(!TYPES.read);
+    saveType('quiz', { label:'Pop quiz', color:TYPES.quiz.fg }); await flush(); await switchTo('r'); assert.equal(TYPES.quiz.label, 'Quiz');
+    await addNext({ sn:'Earlier', sf:'2029-09-03', sl:'2029-09-30' }); assert.equal(SETUP.types, undefined); assert.ok(TYPES.read);`);
+  await test('a clash lists added, changed and removed types', `
+    db.version = 2; db.progress.done.mine = 1; saveType('', { label:'Lab', color:COLORS.Teal }); saveType('quiz', { label:'Pop quiz', color:TYPES.quiz.fg }); deleteType('read', 'quiz'); await flush();
+    assert.deepEqual([...shownClash].filter(t => t.includes('the type')), ['Renamed or recolored the type Pop quiz','Added the type Lab','Removed the type Reading']); assert.ok(TYPES.read);`);
+  await test('a backup brings back a type of its own, and an unsafe one is refused', `
+    saveType('', { label:'Lab', color:COLORS.Teal }); const t = SETUP.types[10].id; state.custom[0].t = t; await flush(); const good = copy(backupData());
+    state.custom[0].t = 'quiz'; deleteType(t, 'quiz'); await flush(); await restoreBackup(file(good)); assert.equal(said, 'Backup restored'); assert.equal(TYPES[t].label, 'Lab'); assert.equal(find('mine').t, t);
+    const before = JSON.stringify(dbs), n = downloads, bad = change => { const b = copy(good); change(b.semesters[0].setup, b.semesters[0].progress); return file(b); };
+    for (const change of [s => { s.types = []; }, s => { s.types = {}; }, s => { s.types[10].color = 'red;}'; }, s => { s.types[10].color = ['#ffffff']; }, s => { delete s.types[10].color; }, (s, p) => { s.types[10].id = p.custom[0].t = 'x" onclick="'; },
+      (s, p) => { s.types[10].id = p.custom[0].t = 'done'; }, s => { s.types[1].id = 'read'; }, s => { s.types[0].label = 5; }]) {
+      said = ''; await restoreBackup(bad(change)); assert.match(said, /isn't a tracker backup/, String(change)); }
+    assert.equal(JSON.stringify(dbs), before); assert.equal(downloads, n);`);
+  await test('no restored task keeps a type its semester lacks', `
+    deleteType('read', 'quiz'); await flush(); const old = { ...blankState(), custom:[item('a','2030-01-09',{ t:'read', custom:true })], recat:{ base:{ t:'read' }, final:{ c:'two' } }, template:{ one:{ mon:[{ x:'A', t:'"><img>', until:'2030-01-07' }] } } };
+    await restoreBackup(file(old)); assert.match(asked, /3 task\\(s\\) have a type/); assert.equal(said, 'Backup restored');
+    assert.equal(db.progress.custom[0].t + db.progress.recat.base.t + db.progress.template.one.mon[0].t, 'tasktasktask'); assert.deepEqual(copy(db.progress.recat.final), { c:'two' });
+    const before = JSON.stringify(dbs); answer = false; await restoreBackup(file(old)); assert.equal(JSON.stringify(dbs), before);`);
+  await test('a backup is never lost to a type its semester no longer has', `
+    const b = copy(backupData()), s = b.semesters[0]; s.setup.assignments[0].t = 'gone'; s.progress.custom[0].t = 'constructor'; await restoreBackup(file(b));
+    assert.match(asked, /2 task\\(s\\) have a type/); assert.equal(said, 'Backup restored'); assert.equal(find('base').t + find('mine').t, 'tasktask');`);
+
   // ---- backups of several semesters
   await test('a backup holds every semester, even a blank one, and puts each back', `
     state.done.base = 1; await addNext(); const b = copy(backupData()); assert.equal(b.semesters.length, 2);
@@ -260,4 +326,95 @@ const test = async (name, body) => {
   await test('a restore that stops partway says which semesters made it', `
     await addNext(); const b = copy(backupData()); dbs[1].version = 9; await restoreBackup(file(b));
     assert.match(warned, /restored: Test term. Not restored: Next term/);`);
+
+  // ---- times and calendar files
+  vm.runInContext(`
+    const click = ${code.match(/document\.addEventListener\('click', (e => \{[\s\S]*?\n\})\);/)[1]};
+    const press = (name, value = '') => click({ target:{ matches:() => false, closest:s => s.includes('[data-' + name + ']')
+      ? { dataset:{ [name.replace(/-./g, m => m[1].toUpperCase())]:value } } : null } });
+    let sent = []; download = (name, type, text) => { sent.push({ name, type, text }); };
+    const T1 = { start:'14:30', minutes:75 }, T2 = { start:'09:00' };
+    const timed = () => allItems().filter(a => timeOf(a)).map(a => a.d.slice(5) + ' ' + timeOf(a).start).join(', ');
+    const form = o => { sent = []; $('#ferr').textContent = ''; $('#mcal').checked = false; type({ mx:'', mu:'', mst:'', mlen:'', ...o }); };
+    const weekly = () => { state.times.mine = T1; toggleRepeat(find('mine')); };      // Wednesdays 9, 16 and 30, with a break on the 23rd
+    const wed = d => 'tpl|one|wed|0|2030-01-' + d;
+    const ics = o => calendarText({ uid:'r|a', name:'Quiz', about:'One', day:'2030-01-09', time:null, ...o }, new Date(Date.UTC(2030, 0, 2, 3, 4, 5)));
+    const lines = text => text.replace(/\\r\\n /g, '').split('\\r\\n');
+  `, page);
+  await test('a time survives moving, a new class or type, and renaming', `
+    for (const id of ['base','mine']) { state.times[id] = T1; moveItem(id, '2030-01-10'); edit(id, { c:'two', t:'quiz', time:T1 }); assert.equal(timeOf(find(id)), T1);
+      edit(id, { x:'New ' + id, time:T1 }); assert.equal(timeOf(allItems().find(a => a.x === 'New ' + id)), T1); }
+    assert.equal(state.times.base, undefined); makeOwn(find('final')); assert.equal(Object.keys(state.times).length, 2);`);
+  await test('a repeat gives every week its time, and one week can change or clear it', `
+    weekly(); assert.equal(timed(), '01-09 14:30, 01-16 14:30, 01-30 14:30'); assert.deepEqual({ ...state.times }, {});
+    edit(wed(16), { time:T2 }); assert.equal(timed(), '01-09 14:30, 01-16 09:00, 01-30 14:30');
+    edit(wed(16), { time:null }); assert.equal(timed(), '01-09 14:30, 01-30 14:30'); assert.ok(!itemHTML(find(wed(16))).includes('class="tm"'));
+    await flush(); adoptAll(copy(dbs)); assert.equal(timed(), '01-09 14:30, 01-30 14:30');
+    edit(wed(16), { time:{ minutes:75, start:'14:30' } }); assert.deepEqual({ ...state.times }, {});`);
+  await test('stopping a repeat, a break and a moved class keep the times of finished weeks', `
+    weekly(); state.done[wed(16)] = state.done[wed(30)] = 1; state.times[wed(30)] = T2; toggleRepeat(find(wed('09')));
+    assert.equal(timed(), '01-09 14:30, 01-16 14:30, 01-30 09:00'); assert.ok(allItems().filter(a => a.d > '2030-01-09' && a.x === 'mine').every(a => a.custom));
+    state.recat[wed('09')] = { c:'two' }; removeRow('one'); assert.equal(timed(), '01-09 14:30');`);
+  await test('a new repeat ignores times left under its id', `
+    state.times[wed(16)] = T2; toggleRepeat(find('mine')); assert.equal(timed(), ''); assert.deepEqual({ ...state.times }, {});`);
+  await test('repeating a past task keeps its own time', `
+    TODAY = '2030-01-28'; weekly(); assert.equal(timed(), '01-30 14:30, 01-09 14:30');`);
+  await test('deleting a task or its class removes its time', `
+    state.times = { base:T1, mine:T1 }; press('remove', 'mine'); assert.deepEqual(Object.keys(state.times).join(), 'base');
+    state.times[wed(23)] = T2; removeRow('one'); assert.deepEqual({ ...state.times }, {});`);
+  await test('times go through a backup, older backups still restore, and bad times are refused', `
+    weekly(); state.times[wed(16)] = null; state.times.base = T2; const b = copy(backupData()), want = timed(); state.times = {}; state.template = {};
+    await restoreBackup(file(b)); assert.equal(said, 'Backup restored'); assert.equal(timed(), want); assert.equal(want, '01-08 09:00, 01-09 14:30, 01-30 14:30');
+    const bad = [{ start:'24:00' }, { start:'9:00' }, { start:'10:60' }, { start:'"><b>' }, { start:['10:00'] }, {}, '10:00', { start:'10:00', minutes:0 }, { start:'10:00', minutes:1441 }, { start:'10:00', minutes:1.5 }, { start:'10:00', minutes:'60' }];
+    const before = JSON.stringify(dbs);
+    for (const t of bad) for (const p of [{ times:{ base:t } }, { template:{ one:{ wed:[{ x:'A', t:'task', time:t }] } } }, { custom:[item('b','2030-01-09',{ time:t })] }]) {
+      said = ''; await restoreBackup(file({ ...blankState(), ...p })); assert.match(said, /isn't a tracker backup/, JSON.stringify(p)); }
+    said = ''; await restoreBackup(file({ format:2, setup:{ ...SAMPLE, assignments:[item('b','2030-01-09',{ time:bad[0] })] }, progress:blankState() })); assert.match(said, /isn't a tracker backup/);
+    assert.equal(JSON.stringify(dbs), before);
+    const old = blankState(); delete old.times; old.done.base = 1; await restoreBackup(file(old)); assert.equal(said, 'Backup restored'); assert.equal(timed(), '');
+    await restoreBackup(file({ ...blankState(), custom:[item('lost','2030-01-09',{ c:'gone' })], times:{ lost:T1 } })); assert.deepEqual({ ...db.progress.times }, {});`);
+  await test('a clash lists a changed time', `
+    db.version = 2; state.times.base = T2; await flush(); assert.match(shownClash.join(), /Changed the time of .base. to /); assert.equal(db.progress.times.base, undefined);`);
+  await test('opening a semester saved before times existed saves nothing', `
+    delete db.progress.times; adoptAll(copy(dbs)); const before = JSON.stringify(dbs); assert.ok(!unsaved()); await flush(); assert.equal(JSON.stringify(dbs), before);`);
+  await test('a time shows on its task and in its label, and other tasks look the same', `
+    const plain = itemHTML(find('base')); assert.ok(!plain.includes('tm') && plain.includes('aria-label="base, press')); state.times.base = T1; const h = itemHTML(find('base')), clock = timeText(T1);
+    assert.match(clock, /30.*75 min/); assert.ok(h.includes('<span class="tm">' + clock)); assert.ok(h.includes('aria-label="base, ' + clock + ', press'));`);
+  await test('the Add form saves a time, refuses a bad length, and sends only when ticked', `
+    const add = (o, tick) => { form({ mx:'Talk', mc:'one', md:'2030-01-10', mt:'task', ...o }); $('#mcal').checked = tick; press('save-add'); };
+    add({ mlen:'30' }, true); assert.match($('#ferr').textContent, /start time/); add({ mst:'10:00', mlen:'1441' }, true); assert.match($('#ferr').textContent, /1440/);
+    add({ mst:'10:00', mlen:'1.5' }, true); assert.equal(state.custom.length, 1); assert.equal(sent.length, 0); assert.deepEqual({ ...state.times }, {});
+    add({ mst:'10:00' }); assert.equal(timed(), '01-10 10:00'); assert.equal(sent.length, 0);
+    add({ mx:'../Ünit 1: a/b' }, true); assert.equal(sent.length, 1); assert.equal(sent[0].name, 'nit1ab-2030-01-10.ics'); assert.match(sent[0].text, /DTSTART;VALUE=DATE:20300110/);`);
+  await test('sending from Edit saves first, sends the renamed task, and does nothing if refused', `
+    const send = (id, o) => { form({ mx:'base', mrc:'one', mrt:'exam', mmove:'2030-01-10', ...o }); press('calendar', id); };
+    send('base', { mlen:'5' }); assert.equal(sent.length, 0); assert.equal(find('base').d, '2030-01-08'); send('gone', {}); assert.equal(sent.length, 0); assert.equal(said, GONE);
+    send('base', { mx:'Midterm', mst:'10:00', mu:'a.example/x' }); const a = allItems().find(i => i.x === 'Midterm'), l = lines(sent[0].text);
+    for (const want of ['UID:r|' + a.id + '@semester-tracker','DTSTART:20300110T100000','DTEND:20300110T110000','SUMMARY:Midterm','DESCRIPTION:Class: One\\\\nType: Exam','URL:https://a.example/x']) assert.ok(l.includes(want), want);
+    const uid = l.find(x => x.startsWith('UID')); send(a.id, { mx:'Midterm' }); assert.equal(lines(sent[0].text).find(x => x.startsWith('UID')), uid);
+    weekly(); send(wed(16), { mx:'mine', mmove:'2030-01-16' }); assert.equal(sent[0].text.match(/BEGIN:VEVENT/g).length, 1); assert.match(sent[0].text, /VALUE=DATE:20300116/); assert.equal(timed(), '01-09 14:30, 01-30 14:30');`);
+  await test('an event has the right start and end', `
+    const span = o => lines(ics(o)).filter(l => /^DT(START|END)/.test(l)).join(' ');
+    assert.equal(span({ time:T1 }), 'DTSTART:20300109T143000 DTEND:20300109T154500'); assert.equal(span({ time:T2 }), 'DTSTART:20300109T090000 DTEND:20300109T100000');
+    assert.equal(span({ day:'2030-12-31', time:{ start:'23:30', minutes:90 } }), 'DTSTART:20301231T233000 DTEND:20310101T010000');
+    assert.equal(span({ day:'2028-02-29' }), 'DTSTART;VALUE=DATE:20280229 DTEND;VALUE=DATE:20280301');
+    assert.equal(ics({}), ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Semester tracker//EN','BEGIN:VEVENT','UID:r|a@semester-tracker','DTSTAMP:20300102T030405Z',
+      'DTSTART;VALUE=DATE:20300109','DTEND;VALUE=DATE:20300110','SUMMARY:Quiz','DESCRIPTION:One','END:VEVENT','END:VCALENDAR',''].join('\\r\\n'));`);
+  await test('long names, accents, punctuation and links are written safely', `
+    const name = 'Read; é, \\\\ 日本語 🎓 '.repeat(12), text = ics({ name, link:'a.example/x y\\r\\nATTENDEE:z' });
+    for (const l of text.split('\\r\\n')) { assert.ok(new Blob([l]).size <= 75, l); assert.ok(!/[\\r\\n\\uFFFD]/.test(l)); }
+    assert.ok(text.split('\\r\\n').some(l => new Blob([l]).size > 70)); assert.ok(text.split('\\r\\n').every(l => l.isWellFormed()), 'no character is split');
+    const got = lines(text).find(l => l.startsWith('SUMMARY:')).slice(8); assert.ok(got.startsWith('Read\\\\; é\\\\, \\\\\\\\ 日')); assert.equal(got.replace(/\\\\(.)/g, '$1'), name);
+    assert.ok(lines(text).includes('URL:https://a.example/x%20y%0D%0AATTENDEE:z')); assert.ok(lines(ics({ name:'a\\r\\nb\\nc' })).includes('SUMMARY:a\\\\nb\\\\nc'));`);
+
+  // ---- types and times together
+  await test('turning on a repeat keeps what was just typed, including a new time and type', `
+    saveType('', { label:'Lab', color:COLORS.Teal }); const lab = SETUP.types[10].id; const all = o => form({ mrc:'one', mrt:lab, mmove:'2030-01-08', ...o });
+    all({ mx:'Renamed', mst:'14:30', mlen:'75' }); press('repeat-toggle', 'base'); assert.equal(timed(), '01-08 14:30, 01-15 14:30, 01-22 14:30, 01-29 14:30');
+    assert.ok(allItems().filter(timeOf).every(a => a.x === 'Renamed' && a.t === lab)); assert.ok(!find('base'));
+    all({ mx:'Mine', mmove:'2030-01-23', mst:'09:00' }); press('repeat-toggle', 'mine'); assert.match(said, /break/); assert.equal(find('mine').x, 'Mine'); assert.ok(!find('mine').tpl);
+    const n = allItems().length; all({ mlen:'5' }); press('repeat-toggle', 'mine'); assert.match($('#ferr').textContent, /start time/); assert.equal(allItems().length, n);`);
+  await test('a calendar file names an edited type, and removing the type keeps the time', `
+    saveType('', { label:'Lab, wet', color:COLORS.Teal }); const lab = SETUP.types[10].id; state.custom[0].t = lab; state.times.mine = T1; form({}); sendToCalendar('mine');
+    assert.ok(sent[0].text.includes('Type: Lab\\\\, wet')); deleteType(lab, 'quiz'); assert.deepEqual(copy(timeOf(find('mine'))), T1); sendToCalendar('mine'); assert.ok(sent[1].text.includes('Type: Quiz'));`);
 })();

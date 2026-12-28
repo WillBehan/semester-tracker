@@ -138,6 +138,7 @@ a{color:inherit}
 .item.exam{font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:10px}
 .item.paper{font-weight:600}
 .item.done .t{text-decoration:line-through;opacity:.42}
+.item .tm{display:block;font-size:10px;font-weight:600}
 .item .lk{flex:none;opacity:.55;font-size:9px}
 .add{align-self:flex-start;font-size:14px;line-height:1;color:#5E6675;padding:1px 5px;border-radius:5px}
 .add:hover{color:var(--accent);background:rgba(124,155,255,.10)}
@@ -415,7 +416,7 @@ body.accent-coral{--accent:#FF8F6B}
   border-radius:8px;padding:3px 6px;max-width:62vw;cursor:pointer;color-scheme:dark}
 .brand select:hover{border-color:var(--line)}
 .brand option{background:var(--panel);color:var(--txt)}
-.f input[type=date]{color-scheme:dark}
+.f input[type=date],.f input[type=time]{color-scheme:dark}
 .formerr{color:#F2705A;font-size:12px;margin:0;min-height:1.45em}
 .cls button{display:block;text-align:left}
 .cls button:hover b,.cname button:hover{color:var(--accent)}
@@ -490,7 +491,8 @@ button.l:hover{color:var(--accent)}
 <div id="notice"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
-const TYPES = {
+/* What a semester starts with. Its own list, once edited, is in setup.types. */
+const FIRST_TYPES = {
   read:   { label:'Reading',      bg:'rgba(200,90,196,.15)',  fg:'#E2A0E2', bd:'rgba(200,90,196,.32)' },
   src:    { label:'Source',       bg:'rgba(167,139,250,.13)', fg:'#C4B2F7', bd:'rgba(167,139,250,.28)' },
   online: { label:'Online HW',    bg:'rgba(240,180,41,.13)',  fg:'#EFC05C', bd:'rgba(240,180,41,.30)' },
@@ -552,7 +554,7 @@ let SHOP = SHOP_ITEMS;       // the open semester's list
    same as a tier III. */
 const ROMAN = ['I','II','III'];
 const TIER_REWARD = [4, 8, 14];
-const NEW_TIERS = [10, 25, 50];      // for classes added in the page
+const NEW_TIERS = [10, 25, 50];      // for classes and types added in the page
 
 const TYPE_LADDER = {
   read:   { title:'Bookworm',          noun:'readings',        tiers:[10,25,50] },
@@ -665,18 +667,27 @@ const weekdayKeyOf = dateStr => DOW_TO_KEY[D(dateStr).getDay()];
    Everything about a semester comes from its database record after sign-in.
    Nothing about courses or assignments belongs in this file: it is public. */
 let SETUP = null, CLASSES = [], BREAKS = {}, BASE = [], ACHIEVEMENTS = [];
+let TYPES = {};              // by id, in the semester's own order
 let WEEK_COUNT = 0, WEEKS = [], ALL_DAYS = [], DAY_LABEL = {}, NOW_WEEK = 0;
 let IN_TERM = false;         // is today inside the open semester?
 const clone = v => JSON.parse(JSON.stringify(v));
 const lastDayOf = s => addD(s.start, s.weeks*7 - 1);
 
-/* Works out weeks, prices and achievements, without touching the page. */
+const typesOf = s => s.types || Object.entries(FIRST_TYPES).map(([id, t]) => ({ id, label:t.label }));
+const otherType = (ids = Object.keys(TYPES)) => ids.includes('task') ? 'task' : ids[0];
+/* Mixing in white keeps the text readable on the dark background. */
+const tint = color => ({ color, bg:color + '21', bd:color + '4d',
+  fg:'#' + [1,3,5].map(i => Math.round(parseInt(color.slice(i, i+2), 16)*.65 + 255*.35).toString(16).padStart(2,'0')).join('') });
+
+/* Works out types, weeks, prices and achievements, without touching the page.
+   Set `state` first: a removed type's achievements show only if they were claimed. */
 function useSetup(s){
   SETUP = s;
   SHOP = PRICE_LISTS[s.prices] || SHOP_ITEMS;
   CLASSES = s.classes;
   BREAKS = s.breaks;
   BASE = s.assignments;
+  TYPES = Object.fromEntries(typesOf(s).map(t => [t.id, { ...(t.color ? tint(t.color) : FIRST_TYPES[t.id] || FIRST_TYPES.task), label:t.label }]));
   WEEK_COUNT = s.weeks;
   WEEKS = Array.from({length:WEEK_COUNT}, (_,i) => {
     const start = addD(s.start, i*7);
@@ -689,7 +700,9 @@ function useSetup(s){
   NOW_WEEK = now < 0 ? WEEKS.length-1 : now;
   IN_TERM = TODAY >= s.start && TODAY <= lastDayOf(s);
   ACHIEVEMENTS = [
-    ...GENERAL_ACH,
+    ...GENERAL_ACH.filter(a => a.cat !== 'type' || TYPES[a.id.split('_')[1]] || isClaimed(a)),
+    ...ladder('type', 't', Object.fromEntries(Object.keys(TYPES).filter(k => !FIRST_TYPES[k]).map(k => [k, newLadder(TYPES[k].label)])),
+      k => `${TYPES[k].label} assignments`, k => typeDone(k)),
     ...ladder('class', 'c', s.achievements.ladder, k => `${className(k)} assignments`, k => classDone(k)),
     ...s.achievements.extra.map(a => ({ ...a, cat:'class', check:() => classDone(a.c) >= a.n }))
   ];
@@ -702,7 +715,7 @@ function applySetup(s){
 }
 
 /* ================= state ================= */
-const blankState = () => ({ done:{}, custom:[], removed:{}, links:{}, syllabi:{}, template:{}, moved:{}, recat:{}, claimed:{}, shop:{ owned:[], accent:'default', active:{} } });
+const blankState = () => ({ done:{}, custom:[], removed:{}, links:{}, syllabi:{}, template:{}, moved:{}, recat:{}, claimed:{}, times:{}, shop:{ owned:[], accent:'default', active:{} } });
 let state = blankState();
 let ui = { tab:0, page:null };
 
@@ -760,8 +773,8 @@ const currentRow = () => rows.find(r => TODAY >= r.setup.start && TODAY <= lastD
 function adopt(r){
   const other = !row || row.id !== r.id;
   row = r;
-  applySetup(clone(r.setup));
   state = { ...blankState(), ...clone(r.progress) };
+  applySetup(clone(r.setup));
   saved = snapshot();
   pending = null;
   if (other) lastBalance = null;
@@ -890,6 +903,9 @@ function describeSetup(from, to){
   from.classes.forEach(c => { if (!now(c.id)) out.push(`Deleted the class ${c.name} and its tasks`); });
   const order = (a, b) => a.classes.map(c => c.id).filter(id => b.classes.some(c => c.id === id));
   if (differs(order(from, to), order(to, from))) out.push('Changed the order of the classes');
+  const types = typesOf(from), next = typesOf(to);
+  next.forEach(t => { const o = types.find(x => x.id === t.id); if (differs(o, t)) out.push(`${o ? 'Renamed or recolored' : 'Added'} the type ${t.label}`); });
+  types.forEach(t => { if (!next.some(x => x.id === t.id)) out.push(`Removed the type ${t.label}`); });
   return out;
 }
 /* Plain-English list of what differs, so it can be redone after a clash. */
@@ -906,6 +922,7 @@ function describeChanges(was, is){
   keys('removed').forEach(id => out.push(`Deleted or replaced ${name(id)}`));
   keys('moved').forEach(id => out.push(to.moved[id] ? `Moved ${name(id)} to ${fmt(to.moved[id])}` : `Moved ${name(id)} back`));
   keys('links').forEach(id => out.push(`Changed the link on ${name(id)}`));
+  keys('times').forEach(id => out.push(`Changed the time of ${name(id)}${to.times[id] ? ` to ${timeText(to.times[id])}` : ''}`));
   keys('recat').forEach(id => out.push(`Changed the class or type of ${name(id)}`));
   keys('syllabi').forEach(id => out.push(`Changed the syllabus link for ${className(id)}`));
   keys('template').forEach(id => out.push(`Changed what repeats weekly in ${className(id)}`));
@@ -1011,12 +1028,15 @@ window.addEventListener('beforeunload', e => { if (unsaved()) e.preventDefault()
 
 /* ================= backup and restore ================= */
 const backupData = () => ({ format:3, semesters:rows.map(r => ({ id:r.id, ...(r === row ? JSON.parse(snapshot()) : { setup:r.setup, progress:r.progress }) })) });
-function downloadBackup(){
+function download(name, type, text){
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(backupData())], { type:'application/json' }));
-  a.download = `semester-tracker-backup-${TODAY}.json`;
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);     // phones ask before downloading
+}
+function downloadBackup(){
+  download(`semester-tracker-backup-${TODAY}.json`, 'application/json', JSON.stringify(backupData()));
 }
 
 /* Returns a list of { id, setup, progress }, or throws if the file isn't a tracker backup.
@@ -1026,22 +1046,29 @@ function parseBackup(text){
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
   const strings = (o, ks) => isObj(o) && ks.every(k => typeof o[k] === 'string');
   const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s);
-  const isItem = a => strings(a, ['id','c','d','t','x']) && isDay(a.d) && !!TYPES[a.t];
+  const isItem = a => strings(a, ['id','c','d','t','x']) && isDay(a.d);
+  /* Ids and colors go into the page's HTML and CSS. */
+  const typeOk = t => strings(t, ['id','label']) && !!t.label.trim() && (t.color === undefined ? Object.hasOwn(FIRST_TYPES, t.id)
+    : strings(t, ['color']) && /^#[0-9a-f]{6}$/i.test(t.color) && (Object.hasOwn(FIRST_TYPES, t.id) || /^type-[\w-]+$/.test(t.id)));
+  const typesOk = l => l === undefined || (Array.isArray(l) && l.length > 0 && l.every(typeOk) && new Set(l.map(t => t.id)).size === l.length);
   const progressOk = p => isObj(p)
     && ['done','removed','links','syllabi','template','moved','recat','claimed'].every(k => isObj(p[k]))
     && Array.isArray(p.custom) && p.custom.every(isItem)
+    && (p.times === undefined || isObj(p.times) && Object.values(p.times).every(t => t === null || timeOk(t)))
+    && [...p.custom, ...Object.values(p.template).flatMap(byDay => Object.values(byDay)).flat()].every(e => !e.time || timeOk(e.time))
     && isObj(p.shop) && Array.isArray(p.shop.owned) && isObj(p.shop.active) && typeof p.shop.accent === 'string';
   const setupOk = s => strings(s, ['title','start']) && isDay(s.start)
     && Number.isInteger(s.weeks) && s.weeks > 0 && s.weeks <= 60 && isObj(s.breaks)
     && Array.isArray(s.classes)
     && s.classes.every(c => strings(c, ['id','name','full','color']) && /^[\w-]+$/.test(c.id) && /^#[0-9a-f]{3,8}$/i.test(c.color))
-    && Array.isArray(s.assignments) && s.assignments.every(isItem)
+    && typesOk(s.types) && Array.isArray(s.assignments) && s.assignments.every(isItem)
+    && s.assignments.every(a => !a.time || timeOk(a.time))
     && isObj(s.achievements) && isObj(s.achievements.ladder) && Array.isArray(s.achievements.extra)
     && Object.values(s.achievements.ladder).every(l => strings(l, ['title']) && Array.isArray(l.tiers))
     && s.achievements.extra.every(a => strings(a, ['id','name','desc','c']) && Number.isFinite(a.n));
   const list = isObj(d) && d.format === 3 ? d.semesters : [isObj(d) && d.format === 2 ? { setup:d.setup, progress:d.progress } : { setup:null, progress:d }];
-  if (!Array.isArray(list) || !list.length || !list.every(b => isObj(b) && progressOk(b.progress)
-    && (b.setup ? setupOk(b.setup) : d.format === undefined) && (d.format !== 3 || typeof b.id === 'string'))) throw new Error('not a tracker backup');
+  if (!Array.isArray(list) || !list.length || !list.every(b => isObj(b)
+    && (b.setup ? setupOk(b.setup) : d.format === undefined) && progressOk(b.progress) && (d.format !== 3 || typeof b.id === 'string'))) throw new Error('not a tracker backup');
   return list.map(b => ({ id:b.id, setup:b.setup, progress:{ ...blankState(), ...b.progress } }));
 }
 
@@ -1051,12 +1078,21 @@ function dropUnknownClasses(p, classes){
   const known = new Set(classes.map(c => c.id));
   const gone = p.custom.filter(a => !known.has(a.c));
   p.custom = p.custom.filter(a => known.has(a.c));
-  gone.forEach(a => ['done','moved','links','recat','removed'].forEach(k => delete p[k][a.id]));
+  gone.forEach(a => ['done','moved','links','recat','removed','times'].forEach(k => delete p[k][a.id]));
   Object.keys(p.template).forEach(c => { if (!known.has(c)) delete p.template[c]; });
   Object.entries(p.recat).forEach(([id, r]) => {
     if (r && r.c && !known.has(r.c)) { delete r.c; if (!Object.keys(r).length) delete p.recat[id]; }
   });
   return gone.length;
+}
+
+/* Everything that holds a task's type: tasks, changed types, and weekly repeats, even stopped ones. */
+const typed = (tasks, p) => [...tasks, ...p.custom, ...Object.values(p.recat), ...Object.values(p.template).flatMap(byDay => Object.values(byDay).flat())].filter(Boolean);
+/* Types the semester does not have become its default one. Returns how many did. */
+function replaceUnknownTypes(p, setup){
+  const ids = typesOf(setup).map(t => t.id), lost = typed(setup.assignments, p).filter(a => a.t !== undefined && !ids.includes(a.t));
+  lost.forEach(a => { a.t = otherType(ids); });
+  return lost.length;
 }
 
 /* Names two semesters that would share a name or a day, or returns ''. */
@@ -1075,20 +1111,22 @@ async function restoreBackup(file){
   catch(e){ toast("That file isn't a tracker backup. Nothing was changed."); return; }
   if (!list[0].setup && !row){ toast('This older backup has no classes in it. Restore your full semester file first. Nothing was changed.'); return; }
   if (row && !(await settled())){ toast('Still saving your last changes. Try again in a moment.'); return; }
-  let dropped = 0;
+  let dropped = 0, retyped = 0;
   list.forEach(b => {
     b.old = b.id ? rows.find(r => r.id === b.id) : b.setup ? rows.find(r => r.setup.start === b.setup.start) : rows[0];
     b.setup = b.setup || b.old.setup;
     dropped += dropUnknownClasses(b.progress, b.setup.classes);
+    retyped += replaceUnknownTypes(b.progress, b.setup);
   });
   const problem = clashOf([...rows.filter(r => !list.some(b => b.old === r)).map(r => r.setup), ...list.map(b => b.setup)]);
   if (problem){ alert(`${problem}, so nothing was restored.`); return; }
   const named = l => l.map(b => b.old && b.old.setup.title !== b.setup.title ? `${b.old.setup.title} (as ${b.setup.title})` : b.setup.title).join(', ');
   const replaced = list.filter(b => b.old), added = list.filter(b => !b.old);
-  if ((row || dropped) && !confirm('Restore this backup?'
+  if ((row || dropped || retyped) && !confirm('Restore this backup?'
     + (replaced.length ? `\n\nReplaces: ${named(replaced)}` : '') + (added.length ? `\n\nAdds: ${named(added)}` : '')
     + (row ? '\n\nEvery semester as it is now will be downloaded first, so you can go back to it.' : '')
-    + (dropped ? `\n\n${dropped} added task(s) belong to a class that is not in the semester and will be left out.` : ''))) return;
+    + (dropped ? `\n\n${dropped} added task(s) belong to a class that is not in the semester and will be left out.` : '')
+    + (retyped ? `\n\n${retyped} task(s) have a type that is not in the semester and will get its default type.` : ''))) return;
   if (row) downloadBackup();
   const done = [];
   saving = true;
@@ -1122,7 +1160,7 @@ function templateItems(){
       list.forEach((entry, k) => WEEKS.forEach(w => {
         const date = w.days[idx];
         if (BREAKS[date] || date < entry.from || date > entry.until) return;
-        out.push({ c:cls, d:date, t:entry.t, x:entry.x, id:`tpl|${cls}|${wd}|${k}|${date}`, tpl:!entry.until });
+        out.push({ c:cls, d:date, t:entry.t, x:entry.x, id:`tpl|${cls}|${wd}|${k}|${date}`, tpl:!entry.until, time:entry.time });
       }));
     });
   });
@@ -1147,6 +1185,8 @@ let drawing = null;       // the finished list, reused only while one redraw run
 const allItems = () => drawing || buildItems();
 const itemsOn = (date, cls) => allItems().filter(a => a.d === date && (!cls || a.c === cls));
 const isDone = id => !!state.done[id];
+/* A repeat's time covers every week. One day's own entry wins, and null means no time that day. */
+const timeOf = a => state.times[a.id] !== undefined ? state.times[a.id] : a.time;
 const clsOf = id => CLASSES.find(c => c.id === id) || CLASSES[0];
 const owns = id => (state.shop.owned || []).includes(id);
 const active = id => owns(id) && state.shop.active[id] !== false;
@@ -1222,9 +1262,9 @@ function daysOf(r){
   if (r.days) return r.days;
   const was = [SETUP, state, drawing];
   try {
-    useSetup(r.setup); state = { ...blankState(), ...r.progress }; drawing = null;
+    state = { ...blankState(), ...r.progress }; useSetup(r.setup); drawing = null;
     return r.days = daysSoFar();
-  } finally { useSetup(was[0]); state = was[1]; drawing = was[2]; }
+  } finally { state = was[1]; useSetup(was[0]); drawing = was[2]; }
 }
 const allDaysSoFar = () => [...rows.filter(r => r !== row && r.setup.start < SETUP.start).flatMap(daysOf), ...daysSoFar()];
 const counted = st => st !== 'free' && st !== 'brk';
@@ -1239,17 +1279,53 @@ function bestStreak(ownOnly){
   return best;
 }
 
+/* ================= times and calendar files ================= */
+const timeOk = t => !!t && typeof t.start === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t.start)
+  && (t.minutes === undefined || (Number.isInteger(t.minutes) && t.minutes >= 1 && t.minutes <= 1440));
+const timeText = t => new Date(2000, 0, 1, ...t.start.split(':')).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' })
+  + (t.minutes ? ` · ${t.minutes} min` : '');
+
+/* The text of an .ics file (RFC 5545) holding one event. */
+function calendarText({ uid, name, about, day, time, link }, now = new Date()){
+  const text = t => String(t).replace(/[\\,;]/g, '\\$&').replace(/\r\n?|\n/g, '\\n').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '');
+  const stamp = ms => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, '');
+  /* Lines hold at most 75 bytes. Going character by character never splits one. */
+  const fold = line => {
+    let out = '', size = 0;
+    for (const ch of line){
+      const n = new Blob([ch]).size;
+      if (size + n > 75) { out += '\r\n '; size = 1; }
+      out += ch; size += n;
+    }
+    return out;
+  };
+  /* Worked out in UTC so a clock change can't shift it, then written with no time zone. */
+  const from = Date.parse(time ? `${day}T${time.start}Z` : day), to = from + (time ? (time.minutes || 60)*60000 : 86400000);
+  const when = ms => time ? ':' + stamp(ms).slice(0,15) : ';VALUE=DATE:' + stamp(ms).slice(0,8);
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Semester tracker//EN', 'BEGIN:VEVENT',
+    `UID:${text(uid)}@semester-tracker`, `DTSTAMP:${stamp(now)}`, `DTSTART${when(from)}`, `DTEND${when(to)}`,
+    `SUMMARY:${text(name)}`, `DESCRIPTION:${text(about)}`,
+    ...(link ? [`URL:${href(link).replace(/[\s\x00-\x1f\x7f]/g, encodeURIComponent)}`] : []),
+    'END:VEVENT', 'END:VCALENDAR'].map(l => fold(l) + '\r\n').join('');
+}
+function sendToCalendar(id){
+  const a = allItems().find(x => x.id === id); if (!a) return;
+  download(`${slug(a.x) || 'task'}-${a.d}.ics`, 'text/calendar;charset=utf-8', calendarText({ uid:`${row.id}|${a.id}`, name:a.x,
+    about:`Class: ${className(a.c)}\nType: ${(TYPES[a.t] || TYPES[otherType()]).label}`, day:a.d, time:timeOf(a), link:state.links[a.id] }));
+}
+
 /* ================= pieces ================= */
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
 
 function itemHTML(a){
-  const ty = TYPES[a.t] || TYPES.task;
+  const ty = TYPES[a.t] || TYPES[otherType()];
   const done = isDone(a.id);
   const url = state.links[a.id] || '';
+  const time = timeOf(a), when = time ? esc(timeText(time)) : '', tm = when && `<span class="tm">${when}</span>`;
   const label = url
-    ? `<a class="t" href="${esc(href(url))}" target="_blank" rel="noopener">${esc(a.x)}</a>`
-    : `<span class="t">${esc(a.x)}</span>`;
-  return `<div class="item ${a.t} ${done?'done':''}" style="--ib:${ty.bg};--if:${ty.fg};--ibd:${ty.bd}" data-open="${esc(a.id)}" tabindex="0" role="group" aria-label="${esc(a.x)}, press Enter to edit">
+    ? `<a class="t" href="${esc(href(url))}" target="_blank" rel="noopener">${tm}${esc(a.x)}</a>`
+    : `<span class="t">${tm}${esc(a.x)}</span>`;
+  return `<div class="item ${a.t} ${done?'done':''}" style="--ib:${ty.bg};--if:${ty.fg};--ibd:${ty.bd}" data-open="${esc(a.id)}" tabindex="0" role="group" aria-label="${esc(a.x)}${when && `, ${when}`}, press Enter to edit">
     <button class="box ${done?'on':''}" data-toggle="${esc(a.id)}" role="checkbox" aria-checked="${done}" aria-label="Done: ${esc(a.x)}">${CHECK}</button>
     ${label}${url?'<span class="lk">↗</span>':''}
   </div>`;
@@ -1737,11 +1813,22 @@ function modal(html){
   });
   const f = $('#overlay').querySelector('input:not([hidden]),select,button'); if (f) f.focus();
 }
+const timeFields = t => `<div class="f"><label>Start time (optional)</label><input id="mst" type="time" value="${t ? esc(t.start) : ''}"></div>
+    <div class="f"><label>Length in minutes (optional)</label><input id="mlen" type="number" inputmode="numeric" min="1" max="1440" value="${t && t.minutes ? esc(t.minutes) : ''}"></div>`;
+/* Returns the time, null if there is none, or undefined after showing what is wrong. */
+function readTime(){
+  const at = $('#mst'), len = $('#mlen'), half = i => i.validity && i.validity.badInput;
+  const time = { start:at.value, ...(len.value && { minutes:Number(len.value) }) };
+  if (half(at)) formError('Finish the start time, or clear it.');
+  else if (half(len) || (len.value && !timeOk({ start:'00:00', minutes:time.minutes }))) formError('The length must be whole minutes, from 1 to 1440.');
+  else if (len.value && !at.value) formError('Add a start time, or clear the length.');
+  else return at.value ? time : null;
+}
 function addModal(cls,date){
   /* Adding into the Other row is almost always a miscellaneous task, so start
      the Type dropdown on "Other" too instead of always landing on "Reading" —
      otherwise every Other add needs an extra dropdown change to fix the type. */
-  const defaultType = cls === 'other' ? 'task' : Object.keys(TYPES)[0];
+  const defaultType = cls === 'other' ? otherType() : Object.keys(TYPES)[0];
   modal(`<h3>Add assignment</h3>
     <div class="f"><label>What is it</label><input id="mx" placeholder="e.g. Problem set 3" autocomplete="off"></div>
     <div class="f"><label>Row</label><select id="mc">${CLASSES.map(c=>`<option value="${c.id}" ${c.id===cls?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
@@ -1749,6 +1836,9 @@ function addModal(cls,date){
     <div class="f"><label>Type</label><select id="mt">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===defaultType?'selected':''}>${esc(v.label)}</option>`).join('')}</select></div>
     <div class="f"><label>Link (optional)</label><input id="mu" placeholder="https://..." autocomplete="off"></div>
     <div class="hint">With a link, the assignment text becomes clickable.</div>
+    ${timeFields()}
+    <div class="picks"><label><input type="checkbox" id="mcal"> Also add to my calendar</label></div>
+    <div class="hint">Downloads a file to open in your calendar app. With no start time it is all day, and with no length it is one hour.</div>${ERR}
     <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Cancel</button><button class="btn" data-save-add>Add</button></div>`);
 }
 function editModal(id){
@@ -1761,6 +1851,7 @@ function editModal(id){
   modal(`<h3>Edit</h3>
     <div class="f"><label>What is it</label><input id="mx" value="${esc(a.x)}" autocomplete="off"></div>
     <div class="f"><label>Link</label><input id="mu" value="${esc(state.links[id]||'')}" placeholder="https://..." autocomplete="off"></div>
+    ${timeFields(timeOf(a))}
     <div class="f"><label>Class row</label><select id="mrc">${CLASSES.map(c=>`<option value="${c.id}" ${c.id===a.c?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
     <div class="f"><label>Type</label><select id="mrt">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===a.t?'selected':''}>${esc(v.label)}</option>`).join('')}</select></div>
     <div class="hint">Changing either one keeps the assignment's checkmark and its place in your streak.</div>
@@ -1769,6 +1860,8 @@ function editModal(id){
       <div><label style="margin:0 0 2px">Repeats weekly</label><div class="hint" style="margin:0">${repeatNote}</div></div>
       <button type="button" class="switch ${a.tpl?'on':''}" data-repeat-toggle="${esc(id)}" role="switch" aria-label="Repeats weekly" aria-checked="${a.tpl?'true':'false'}"><span class="knob"></span></button>
     </div>
+    <div class="f"><button class="btn sec" data-calendar="${esc(id)}">Save and add to my calendar</button></div>
+    <div class="hint">Downloads a file for this day only, to open in your calendar app. Later changes here do not reach your calendar.</div>${ERR}
     <div class="mrow"><button class="btn del" data-remove="${esc(id)}">Delete</button>
       <button class="btn sec" data-close>Cancel</button><button class="btn" data-save-edit="${esc(id)}">Save</button></div>`);
 }
@@ -1813,6 +1906,7 @@ async function addSemester(){
   const from = semesterBefore(s.start);
   if (from) importInto(setup, from.setup, picked());
   if (!(await settled())) { formError('Your last changes are not saved yet. Try again in a moment.'); return; }
+  if (from && from.setup.types) setup.types = clone(from.setup.types);
   saving = true;
   try {
     const r = await insertRow(setup, blankState());
@@ -1904,14 +1998,17 @@ function classesModal(){
     <div class="backuprow"><button class="btn" data-row="">Add class</button>${importSource() ? '<button class="btn sec" data-import>Import classes</button>' : ''}
       <button class="btn sec" data-close style="margin-left:auto">Done</button></div>`);
 }
-function rowModal(id){
-  const c = CLASSES.find(x => x.id === id), used = CLASSES.map(x => x.color);
-  const color = c ? c.color : Object.values(COLORS).find(v => !used.includes(v)) || COLORS.Blue;
+function colorPicks(current, used){
+  const color = current || Object.values(COLORS).find(v => !used.includes(v)) || COLORS.Blue;
   const choices = Object.values(COLORS).includes(color) ? COLORS : { 'Current color':color, ...COLORS };
+  return `<fieldset class="colors"><legend>Color</legend>${Object.entries(choices).map(([n, v]) =>
+      `<input type="radio" name="rcolor" value="${v}" style="--c:${v}" aria-label="${n}" title="${n}" ${v === color ? 'checked' : ''}>`).join('')}</fieldset>`;
+}
+function rowModal(id){
+  const c = CLASSES.find(x => x.id === id);
   modal(`<h3>${c ? 'Edit class' : 'Add class'}</h3>
     <div class="f"><label>Name</label><input id="rn" value="${c ? esc(c.name) : ''}" placeholder="e.g. Biology" maxlength="40" autocomplete="off"></div>
-    <fieldset class="colors"><legend>Color</legend>${Object.entries(choices).map(([n, v]) =>
-      `<input type="radio" name="rcolor" value="${v}" style="--c:${v}" aria-label="${n}" title="${n}" ${v === color ? 'checked' : ''}>`).join('')}</fieldset>
+    ${colorPicks(c && c.color, CLASSES.map(x => x.color))}
     <div class="f"><label>Syllabus link (optional)</label><input id="ru" value="${c ? esc(state.syllabi[id] || '') : ''}" placeholder="https://..." autocomplete="off"></div>
     <div class="hint">Put the PDF somewhere online and paste the share link.</div>${ERR}
     <div class="mrow">${c ? `<button class="btn del" data-row-delete="${id}">Delete</button>` : '<span style="margin-right:auto"></span>'}
@@ -1960,8 +2057,8 @@ function removeRow(id){
   const gone = new Set([...allItems().filter(a => a.c === id), ...rawItems().filter(a => a.c === id)].map(a => a.id));
   const dropped = new Set([...gone].filter(i => !isRepeat(i) || i.startsWith(`tpl|${id}|`)));
   gone.forEach(i => { if (!dropped.has(i)) state.removed[i] = 1; });     // one week of another class's repeat
-  ['done','links','moved','recat'].forEach(k => gone.forEach(i => delete state[k][i]));
-  Object.keys(state.removed).filter(i => dropped.has(i) || i.startsWith(`tpl|${id}|`)).forEach(i => delete state.removed[i]);
+  ['done','links','moved','recat','times'].forEach(k => gone.forEach(i => delete state[k][i]));
+  ['removed','times'].forEach(k => Object.keys(state[k]).filter(i => dropped.has(i) || i.startsWith(`tpl|${id}|`)).forEach(i => delete state[k][i]));
   state.custom = state.custom.filter(a => !gone.has(a.id));
   delete state.template[id];
   delete state.syllabi[id];
@@ -1977,6 +2074,59 @@ function deleteRow(id){
   const what = n ? `“${c.name}” and its ${n} task${n === 1 ? '' : 's'} (${done} finished)` : `“${c.name}”`;
   if (attempt(() => removeRow(id), effect => confirm(`Delete ${what}?\n${effect || '\nYour coins and streak stay the same.'}\n\nA backup downloads first.`), true)) {
     classesModal(); toast(`${c.name} deleted`);
+  }
+}
+
+/* ---------- assignment types ---------- */
+const swatchOf = t => t.color || t.fg;
+const typeCount = id => allItems().filter(a => a.t === id).length;
+function typesModal(){
+  modal(`<h3>Types</h3>
+    ${Object.entries(TYPES).map(([id, t]) => `<div class="listrow"><span class="swdot" style="--c:${swatchOf(t)}"></span>
+      <button class="l" data-type="${id}" aria-label="Edit ${esc(t.label)}">${esc(t.label)}</button></div>`).join('')}
+    <div class="backuprow"><button class="btn" data-type="">Add type</button>
+      <button class="btn sec" data-close style="margin-left:auto">Done</button></div>`);
+}
+function typeModal(id){
+  const t = TYPES[id];
+  modal(`<h3>${t ? 'Edit type' : 'Add type'}</h3>
+    <div class="f"><label>Name</label><input id="tn" value="${t ? esc(t.label) : ''}" placeholder="e.g. Lab" maxlength="40" autocomplete="off"></div>
+    ${colorPicks(t && swatchOf(t), Object.values(TYPES).map(swatchOf))}${ERR}
+    <div class="mrow">${t ? `<button class="btn del" data-type-delete="${id}">Remove</button>` : '<span style="margin-right:auto"></span>'}
+      <button class="btn sec" data-close>Cancel</button><button class="btn" data-type-save="${t ? id : ''}">${t ? 'Save' : 'Add'}</button></div>`);
+}
+function saveType(id, { label, color }){
+  const t = TYPES[id];
+  if (id && !t) return false;                       // removed on another device
+  const recolored = !t || color !== swatchOf(t);
+  if (t && t.label === label && !recolored) return true;
+  SETUP.types = typesOf(SETUP);
+  if (!t) SETUP.types.push({ id:'type-' + Date.now().toString(36), label, color });    // never reused
+  else Object.assign(SETUP.types.find(x => x.id === id), { label, ...(recolored && { color }) });
+  applySetup(SETUP);
+  return true;
+}
+function replaceTypeModal(id){
+  const n = typeCount(id), others = Object.keys(TYPES).filter(k => k !== id);
+  if (!TYPES[id]) { toast(GONE); return; }
+  if (!others.length) { formError('A semester needs at least one type.'); return; }
+  if (!n) { deleteType(id, otherType(others)); return; }
+  modal(`<h3>Remove ${esc(TYPES[id].label)}</h3>
+    <div class="f"><label>Change its ${n} task${n === 1 ? '' : 's'} to</label><select id="tto">${others.map(k => `<option value="${k}" ${k === otherType(others) ? 'selected' : ''}>${esc(TYPES[k].label)}</option>`).join('')}</select></div>
+    <div class="hint">Checkmarks, links and days stay the same.</div>
+    <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Cancel</button><button class="btn" data-type-replace="${id}">Remove</button></div>`);
+}
+function removeType(id, to){
+  typed(SETUP.assignments, state).forEach(a => { if (a.t === id) a.t = to; });
+  SETUP.types = typesOf(SETUP).filter(t => t.id !== id);
+  (TYPE_LADDER[id] || newLadder()).tiers.forEach(n => delete state.claimed[`t_${id}_${n}`]);
+}
+function deleteType(id, to){
+  const t = TYPES[id], n = typeCount(id);
+  if (!t || !TYPES[to] || to === id) { toast(GONE); return; }
+  const what = n ? `\nIts ${n} task${n === 1 ? '' : 's'} will become “${TYPES[to].label}”.` : '';
+  if (attempt(() => removeType(id, to), effect => confirm(`Remove the type “${t.label}”?${what}\n${effect || '\nYour coins and streak stay the same.'}\n\nA backup downloads first.`), true)) {
+    typesModal(); toast(`${t.label} removed`);
   }
 }
 
@@ -1999,7 +2149,8 @@ function settingsModal(){
     <div class="setsec"><h4>${esc(SETUP.title)}</h4><div class="backuprow" style="margin-top:0">
       <button type="button" class="btn sec" data-semester>Name and dates</button>
       <button type="button" class="btn sec" data-breaks>Breaks</button>
-      <button type="button" class="btn sec" data-classes>Classes</button></div></div>
+      <button type="button" class="btn sec" data-classes>Classes</button>
+      <button type="button" class="btn sec" data-types>Types</button></div></div>
     <div class="setsec"><h4>Accent color</h4>${accentHTML}</div>
     <div class="setsec"><h4>Animations</h4>${animOptions.length ? animOptions.map(toggleRow).join('') : '<div class="setempty">Unlock animations in the Shop to control them here.</div>'}</div>
     <div class="setsec"><h4>Effects</h4>${styleOptions.length ? styleOptions.map(toggleRow).join('') : '<div class="setempty">Unlock effects in the Shop to control them here.</div>'}</div>
@@ -2022,20 +2173,26 @@ function moveItem(id, to){
   if (src.custom) src.d = to;
   if (src.d === to) delete state.moved[id]; else state.moved[id] = to;
 }
-/* Swaps an original or repeating item for one of our own, keeping its checkmark and link. */
+/* Kept only while it differs from the repeat's own time, so clearing one week leaves the others. */
+function setTime(id, time){
+  const of = rawItems().find(a => a.id === id).time || null;
+  if (differs(time, of)) state.times[id] = time; else delete state.times[id];
+}
+/* Swaps an original or repeating item for one of our own, keeping its checkmark, link and time. */
 function makeOwn(a, change){
   const n = { c:a.c, d:a.d, t:a.t, x:a.x, ...change, custom:true };
   if (a.final) n.final = true;
   n.id = 'c|' + makeId(n) + '|' + Date.now().toString(36) + state.custom.length.toString(36);
   if (state.done[a.id]) state.done[n.id] = 1;
   if (state.links[a.id]) state.links[n.id] = state.links[a.id];
-  ['done','links','moved','recat'].forEach(k => delete state[k][a.id]);
+  if (timeOf(a)) state.times[n.id] = timeOf(a);
+  ['done','links','moved','recat','times'].forEach(k => delete state[k][a.id]);
   state.removed[a.id] = 1;
   state.custom.push(n);
   return n.id;
 }
-/* Returns false if the item is gone, e.g. deleted on another device. */
-function saveEdit(id, { x, u, c, t, d }){
+/* Returns the item's id, which a rename can change, or false if it is gone, e.g. deleted on another device. */
+function saveEdit(id, { x, u, c, t, d, time = null }){
   const src = rawItems().find(a => a.id === id);
   if (!src || state.removed[id]) return false;
   if (!src.custom && x && x !== src.x) id = makeOwn(src, { x, c, t, d });
@@ -2047,7 +2204,8 @@ function saveEdit(id, { x, u, c, t, d }){
     moveItem(id, d);
   }
   u ? state.links[id] = u : delete state.links[id];
-  return true;
+  setTime(id, time);
+  return id;
 }
 /* A repeat never fills in weeks that have already gone by. */
 const repeatStart = a => a.d < TODAY ? TODAY : a.d;
@@ -2074,15 +2232,26 @@ function toggleRepeat(a){
   const list = byDay[wd] = byDay[wd] || [];
   const series = `tpl|${a.c}|${wd}|${list.length}|`, newId = series + a.d;
   /* Older versions reused ids, so clear anything left over from a deleted repeat. */
-  ['done','removed','links','moved','recat'].forEach(k =>
+  ['done','removed','links','moved','recat','times'].forEach(k =>
     Object.keys(state[k]).filter(i => i.startsWith(series)).forEach(i => delete state[k][i]));
-  list.push({ x:a.x, t:a.t, from });
+  const time = timeOf(a);
+  list.push({ x:a.x, t:a.t, from, ...(time && { time }) });
   if (from !== a.d) return;                // a past task stays as it was
   if (state.done[a.id]) state.done[newId] = 1;
   if (state.links[a.id]) state.links[newId] = state.links[a.id];
-  ['done','links','moved','recat'].forEach(k => delete state[k][a.id]);
+  ['done','links','moved','recat','times'].forEach(k => delete state[k][a.id]);
   if (a.custom) state.custom = state.custom.filter(i => i.id !== a.id);
   else state.removed[a.id] = 1;
+}
+
+/* The type picked in an open form may have been removed on another device meanwhile. */
+const chosenType = field => TYPES[$(field).value] ? $(field).value : otherType();
+/* Saves the open Edit form. Returns the task's id, or nothing after saying what is wrong. */
+function saveForm(id){
+  const time = readTime(); if (time === undefined) return;
+  const now = saveEdit(id, { x:$('#mx').value.trim(), u:$('#mu').value.trim(), c:$('#mrc').value, t:chosenType('#mrt'), d:$('#mmove').value, time });
+  if (!now) toast(GONE);
+  return now;
 }
 
 /* ================= events ================= */
@@ -2104,6 +2273,17 @@ document.addEventListener('click', e => {
   if (T('[data-breaks]'))      { breaksModal(); return; }
   if (T('[data-classes]'))     { classesModal(); return; }
   if (T('[data-import]'))      { importModal(); return; }
+  if (T('[data-types]'))       { typesModal(); return; }
+  if ((el = T('[data-type]'))) { typeModal(el.dataset.type); return; }
+  if ((el = T('[data-type-delete]')))  { replaceTypeModal(el.dataset.typeDelete); return; }
+  if ((el = T('[data-type-replace]'))) { deleteType(el.dataset.typeReplace, $('#tto').value); return; }
+  if ((el = T('[data-type-save]'))){
+    const label = $('#tn').value.trim(), id = el.dataset.typeSave;
+    if (!label) { formError('Give the type a name.'); return; }
+    if (Object.entries(TYPES).some(([k, t]) => k !== id && sameName(t.label, label))) { formError('Another type already has that name.'); return; }
+    if (!saveType(id, { label, color:$('[name=rcolor]:checked').value })) { toast(GONE); return; }
+    save(); render(); typesModal(); return;
+  }
   if ((el = T('[data-save-semester]'))) { el.dataset.saveSemester ? addSemester() : saveSemester(); return; }
   if (T('[data-break-add]'))   { addBreak(); return; }
   if ((el = T('[data-break-remove]'))) { removeBreak(el.dataset.breakRemove); return; }
@@ -2201,15 +2381,20 @@ document.addEventListener('click', e => {
   if (T('[data-save-add]')){
     const x = $('#mx').value.trim(); if (!x) { $('#mx').focus(); return; }
     if (!$('#mc').value) { toast('Add a class first'); return; }
-    const a = { c:$('#mc').value, d:$('#md').value, t:$('#mt').value, x, custom:true };
+    const time = readTime(), toCalendar = $('#mcal').checked; if (time === undefined) return;
+    const a = { c:$('#mc').value, d:$('#md').value, t:chosenType('#mt'), x, custom:true };
     a.id = 'c|' + makeId(a) + '|' + Date.now().toString(36);
     const u = $('#mu').value.trim(); if (u) state.links[a.id] = u;
-    state.custom.push(a); save(); closeModal(); render(); return;
+    if (time) state.times[a.id] = time;
+    state.custom.push(a); save(); closeModal(); render();
+    if (toCalendar) sendToCalendar(a.id);
+    return;
   }
-  if ((el = T('[data-save-edit]'))){
-    const id = el.dataset.saveEdit, x = $('#mx').value.trim(), u = $('#mu').value.trim();
-    if (!saveEdit(id, { x, u, c:$('#mrc').value, t:$('#mrt').value, d:$('#mmove').value })) { toast(GONE); return; }
-    save(); closeModal(); render(); return;
+  if ((el = T('[data-save-edit], [data-calendar]'))){
+    const id = saveForm(el.dataset.saveEdit || el.dataset.calendar); if (!id) return;
+    save(); closeModal(); render();
+    if (el.dataset.calendar) sendToCalendar(id);
+    return;
   }
   if (T('[data-settings]')){ settingsModal(); return; }
   if ((el = T('[data-claim]'))){
@@ -2265,9 +2450,13 @@ document.addEventListener('click', e => {
     return;
   }
   if ((el = T('[data-repeat-toggle]'))){
-    const a = allItems().find(x => x.id === el.dataset.repeatToggle); if (!a) { toast(GONE); return; }
-    const problem = a.tpl ? '' : repeatProblem(a);
-    if (problem) { toast(problem); return; }
+    let a = allItems().find(x => x.id === el.dataset.repeatToggle); if (!a) { toast(GONE); return; }
+    if (!a.tpl){
+      const id = saveForm(a.id); if (!id) return;
+      a = allItems().find(x => x.id === id);
+      const problem = repeatProblem(a);
+      if (problem) { save(); render(); editModal(id); toast(problem); return; }
+    }
     toggleRepeat(a);
     toast(a.tpl ? 'Stopped repeating — kept this one and earlier ones' : `Now repeats every ${WEEKDAY_FULL[weekdayKeyOf(a.d)]}`);
     save(); closeModal(); render(); return;
@@ -2276,7 +2465,7 @@ document.addEventListener('click', e => {
     const id = el.dataset.remove;
     if (attempt(() => {
       state.removed[id] = 1; delete state.done[id]; delete state.links[id];
-      delete state.recat[id]; delete state.moved[id];
+      delete state.recat[id]; delete state.moved[id]; delete state.times[id];
       state.custom = state.custom.filter(a => a.id !== id);
     }, (effect, coinsChange) => !coinsChange || confirm(`Delete this task?\n${effect}`))) closeModal();
     return;
@@ -2300,7 +2489,7 @@ document.addEventListener('change', e => {
      should update Type the same way opening the modal from Other already does. */
   if (e.target && e.target.id === 'mc' && document.querySelector('[data-save-add]')){
     const mt = document.getElementById('mt');
-    if (mt) mt.value = e.target.value === 'other' ? 'task' : mt.value;
+    if (mt) mt.value = e.target.value === 'other' ? otherType() : mt.value;
   }
 });
 
