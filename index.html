@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semester tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#21242B; --panel:#2A2E37; --tab:#24272F; --raise:#31353F;
+  --line:#3C414D; --line2:#353A45; --cell:#272B33;
+  --txt:#E9ECF2; --dim:#A3AAB7; --faint:#767E8C;
+  --accent:#8AA4FF; --good:#4ADE80; --warm:#F5B93B;
+  --disp:'Space Grotesk',system-ui,sans-serif;
+  --body:'Manrope',system-ui,-apple-system,sans-serif;
+}
+html,body{margin:0;padding:0;background:var(--bg)}
+body{color:var(--txt);font-family:var(--body);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit}
+.wrap{max-width:1320px;margin:0 auto;padding:20px 18px 70px}
+
+/* ---------- top bar ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.brand{font-family:var(--disp);font-size:19px;font-weight:700;letter-spacing:-.01em}
+.brand span{color:var(--faint);font-weight:500;margin-left:8px;font-size:13px;letter-spacing:0}
+.links{display:flex;gap:20px;align-items:center}
+.links button{font-size:13.5px;font-weight:600;color:var(--dim);position:relative;padding-bottom:2px}
+.links button:hover{color:var(--txt)}
+.links button.on{color:var(--txt)}
+.links button.on::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--accent);border-radius:2px}
+
+/* ---------- browser tabs ---------- */
+.tabstrip{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding-top:2px}
+.tabstrip::-webkit-scrollbar{display:none}
+.tab{flex:none;min-width:96px;text-align:left;padding:9px 13px 11px;border-radius:11px 11px 0 0;
+  background:var(--tab);border:1px solid var(--line2);border-bottom:none;color:var(--faint);
+  transition:background .15s,color .15s;position:relative;top:3px}
+.tab:hover{background:#141922;color:var(--dim)}
+.tab.drophover{background:rgba(138,164,255,.16);color:var(--txt);outline:2px dashed var(--accent);outline-offset:-2px}
+.tab b{display:block;font-family:var(--disp);font-size:12.5px;font-weight:600;letter-spacing:-.01em}
+.tab i{display:block;font-style:normal;font-size:10.5px;margin-top:1px;opacity:.8}
+.tab.done b::after{content:'●';font-size:7px;vertical-align:middle;margin-left:5px;color:var(--good)}
+.tab.now{color:var(--txt)}
+.tab.now b{color:var(--accent)}
+.tab.active{background:var(--panel);border-color:var(--line);color:var(--txt);top:0;padding-bottom:14px;z-index:2}
+.tab.active b{color:var(--txt)}
+.tab.active.now b{color:var(--accent)}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:0 14px 14px 14px;padding:16px}
+
+/* ---------- stat strip ---------- */
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.pod{background:var(--raise);border:1px solid var(--line2);border-radius:14px;padding:14px 17px;
+  display:flex;align-items:center;gap:14px;flex:1 1 214px;min-width:196px;position:relative;overflow:visible}
+.ring{position:relative;width:64px;height:64px;flex:none}
+.ring svg{width:64px;height:64px;transform:rotate(-90deg);display:block}
+.ring circle{fill:none;stroke-width:7;stroke-linecap:round}
+.ring .bgc{stroke:rgba(255,255,255,.07)}
+.ring .fgc{transition:stroke-dashoffset .6s cubic-bezier(.22,1,.36,1)}
+.ring .ctr{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--disp);font-size:19px;font-weight:700}
+.bub{width:64px;height:64px;border-radius:50%;flex:none;display:grid;place-items:center;position:relative;
+  font-family:var(--disp);font-size:23px;font-weight:700;color:#1A1D23}
+.bub.streak{background:linear-gradient(140deg,#FFD26E,#F0B429 55%,#D18A0A)}
+.bub.total{background:linear-gradient(140deg,#7BF0BE,#3DDC97 55%,#1FA773)}
+.pod h4{margin:0;font-size:13.5px;font-weight:600}
+.pod p{margin:2px 0 0;font-size:12.5px;color:var(--dim)}
+.pod.cheer{animation:cheer .7s cubic-bezier(.22,1,.36,1)}
+@keyframes cheer{0%{transform:scale(1)}35%{transform:scale(1.03)}100%{transform:scale(1)}}
+.bub.bump{animation:bump .55s cubic-bezier(.34,1.56,.64,1)}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.16)}100%{transform:scale(1)}}
+.spark{position:absolute;width:6px;height:6px;border-radius:50%;pointer-events:none;opacity:0}
+@keyframes fly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
+
+/* ---------- week block ---------- */
+.wk{margin-bottom:18px}
+.wk:last-child{margin-bottom:0}
+.wkhd{display:flex;align-items:center;gap:11px;margin-bottom:9px;flex-wrap:wrap}
+.wkhd h2{margin:0;font-family:var(--disp);font-size:15px;font-weight:600;letter-spacing:-.01em}
+.wkhd .rng{font-size:12px;color:var(--dim)}
+/* Renamed from ".wkhd .bar" to its own class: the stats page has its own,
+   unrelated ".bar" (a label/track/value grid row for its breakdown lists,
+   further down this stylesheet). Both elements were called "bar", so that
+   rule's `display:grid; grid-template-columns:86px 1fr 52px` was leaking onto
+   this one too — its specificity (one class) loses to ".wkhd .bar" (two
+   classes) for any property both set, but this rule never set `display` at
+   all, so the grid from the OTHER rule won by default and placed the fill
+   into an 86px-wide first column instead of the full-width bar, capping it
+   at roughly 86px ÷ actual bar width — a fixed few percent, however done the
+   week actually was. Giving it a name the other rule can't reach fixes it
+   outright rather than patching around the collision. */
+.wkbar{flex:1 1 90px;min-width:70px;height:9px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden}
+.wkbar i{display:block;height:100%;border-radius:5px;background:var(--accent);transition:width .55s cubic-bezier(.22,1,.36,1)}
+.wkbar i.all{background:var(--good)}
+.wkhd .cnt{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:6px}
+.tools button{font-size:11.5px;color:var(--dim);border:1px solid var(--line);border-radius:7px;padding:4px 9px}
+.tools button:hover{color:var(--txt);border-color:#39424F}
+
+.grid{display:grid;grid-template-columns:88px repeat(6,minmax(0,1fr));border:1px solid var(--line2);
+  border-radius:11px;overflow:hidden;background:var(--cell)}
+.gh{padding:8px 8px 7px;border-bottom:1px solid var(--line2);background:#2E323C}
+.gh .dn{font-family:var(--disp);font-size:12px;font-weight:600;color:var(--dim)}
+.gh .dd{font-size:10.5px;color:var(--faint);margin-top:1px}
+.gh.now{background:rgba(124,155,255,.09)}
+.gh.now .dn{color:var(--accent)}
+.gh.now .dd{color:#93A9F0}
+.gh .dbar{height:3px;border-radius:2px;background:rgba(255,255,255,.07);margin-top:6px;overflow:hidden}
+.gh .dbar i{display:block;height:100%;background:#6E7788;transition:width .5s cubic-bezier(.22,1,.36,1)}
+.gh .dbar i.all{background:var(--good)}
+.cls{padding:10px 8px 10px 13px;border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);
+  position:relative;background:#2E323C}
+.cls b{font-size:12px;display:block;font-weight:600}
+.cls a{font-size:10px;color:var(--faint);text-decoration:none}
+.cls a:hover{color:var(--accent)}
+.cls::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--c)}
+.cell{padding:6px;border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);
+  min-height:46px;display:flex;flex-direction:column;gap:4px}
+.cell:nth-child(7n){border-right:0}
+.cell.now{background:rgba(124,155,255,.045)}
+.cell.brk{background:repeating-linear-gradient(45deg,transparent,transparent 5px,rgba(255,255,255,.022) 5px,rgba(255,255,255,.022) 10px)}
+.grid>div:nth-last-child(-n+7){border-bottom:0}
+
+/* ---------- items ---------- */
+.item{display:flex;gap:6px;align-items:flex-start;font-size:11.5px;line-height:1.32;border-radius:6px;
+  padding:4px 5px;background:var(--ib);color:var(--if);border:1px solid var(--ibd)}
+.item .box{flex:none;width:14px;height:14px;border-radius:4px;border:1.5px solid currentColor;opacity:.5;
+  margin-top:1px;display:inline-flex;align-items:center;justify-content:center;line-height:0;background:transparent;
+  transition:opacity .15s}
+.item .box:hover{opacity:.95}
+.item .box svg{width:10px;height:10px;display:block;visibility:hidden;stroke:#21242B}
+.item .box.on{opacity:1;background:currentColor;border-color:currentColor}
+.item .box.on svg{visibility:visible}
+.item .box.pop{animation:pop .34s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.4)}100%{transform:scale(1)}}
+.item .t{flex:1;min-width:0;word-break:break-word}
+.item a.t{text-decoration:none;border-bottom:1px solid rgba(255,255,255,.25)}
+.item.exam{font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:10px}
+.item.paper{font-weight:600}
+.item.done .t{text-decoration:line-through;opacity:.42}
+.item .ed{flex:none;opacity:0;font-size:10px;line-height:1;padding:0 1px}
+.item:hover .ed{opacity:.5}
+.item .ed:hover{opacity:1}
+.item .lk{flex:none;opacity:.55;font-size:9px}
+.add{align-self:flex-start;font-size:14px;line-height:1;color:#5E6675;padding:1px 5px;border-radius:5px}
+.add:hover{color:var(--accent);background:rgba(124,155,255,.10)}
+.cell:not(:hover) .add{opacity:0}
+.cell:hover .add{opacity:1}
+@media(hover:none){.cell .add{opacity:1}.item .ed{opacity:.45}}
+
+/* ---------- mobile day list ---------- */
+.daylist{display:none;border:1px solid var(--line2);border-radius:11px;overflow:hidden;background:var(--cell)}
+.day+.day{border-top:1px solid var(--line2)}
+.dayhd{padding:8px 12px 7px;background:#2E323C}
+.dayhd .r{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dayhd .n{font-family:var(--disp);font-size:12.5px;font-weight:600}
+.dayhd em{font-style:normal;font-size:11px;color:var(--faint)}
+.dayhd.now{background:rgba(124,155,255,.10)}
+.dayhd.now .n{color:var(--accent)}
+.dayhd .dbar{height:3px;border-radius:2px;background:rgba(255,255,255,.07);margin-top:5px;overflow:hidden}
+.dayhd .dbar i{display:block;height:100%;background:#6E7788}
+.dayhd .dbar i.all{background:var(--good)}
+.dayrow{padding:7px 12px;display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line2)}
+.dayrow .rail{flex:none;width:3px;align-self:stretch;border-radius:3px;background:var(--c);min-height:15px}
+.dayrow .items{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.dayrow .cname{font-size:10px;color:var(--faint);font-weight:600}
+
+/* ---------- pages ---------- */
+.back{font-size:12.5px;color:var(--dim);margin-bottom:14px;display:inline-flex;gap:6px;align-items:center}
+.back:hover{color:var(--txt)}
+.page h1{font-family:var(--disp);font-size:22px;font-weight:600;margin:0 0 14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--raise);border:1px solid var(--line2);border-radius:12px;padding:13px 15px}
+.card h3{margin:0 0 4px;font-size:11px;color:var(--dim);font-weight:600;letter-spacing:.01em}
+.card .big{font-family:var(--disp);font-size:27px;font-weight:700;line-height:1.1}
+.card .note{font-size:11.5px;color:var(--faint);margin-top:2px}
+.bars{display:flex;flex-direction:column;gap:8px;margin-top:9px}
+.bar{display:grid;grid-template-columns:86px 1fr 52px;gap:9px;align-items:center;font-size:12px}
+.track{height:8px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden}
+.fill{height:100%;border-radius:4px;background:var(--c);transition:width .5s}
+.bar .v{text-align:right;color:var(--dim);font-size:11.5px;font-variant-numeric:tabular-nums}
+.cols{display:flex;align-items:flex-end;gap:3px;height:66px;margin-top:9px}
+.cols div{flex:1;background:#3B404C;border-radius:3px 3px 0 0;min-height:2px}
+.cols div.past{background:#4E5666}
+.cols div.cur{background:var(--accent)}
+.colslbl{display:flex;gap:3px;font-size:9px;color:var(--faint);margin-top:4px}
+.colslbl div{flex:1;text-align:center}
+.shopgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:16px}
+.slot{border:1px dashed var(--line);border-radius:11px;height:96px;display:grid;place-items:center;color:var(--faint);font-size:11px}
+
+/* ---------- modal ---------- */
+.scrim{position:fixed;inset:0;background:rgba(16,18,22,.72);display:grid;place-items:center;padding:18px;z-index:50;overflow:auto;backdrop-filter:blur(2px)}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;width:100%;max-width:400px}
+.modal h3{margin:0 0 14px;font-family:var(--disp);font-size:17px;font-weight:600}
+.f{margin-bottom:10px}
+.f label{display:block;font-size:10.5px;color:var(--dim);font-weight:600;margin-bottom:4px}
+.f input,.f select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;
+  font-size:13px;background:#22262E;color:var(--txt)}
+.f input:focus,.f select:focus{outline:none;border-color:var(--accent)}
+.mrow{display:flex;gap:9px;margin-top:15px}
+.btn{padding:8px 15px;border-radius:8px;font-size:13px;font-weight:600;background:var(--accent);color:#1A1D23}
+.btn.sec{background:transparent;border:1px solid var(--line);color:var(--txt)}
+.btn.del{background:transparent;color:#F2705A;margin-right:auto;padding-left:0;font-weight:500}
+.hint{font-size:11px;color:var(--faint);margin:-4px 0 11px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--raise);
+  border:1px solid var(--line);color:var(--txt);padding:9px 16px;border-radius:10px;font-size:12.5px;z-index:60;
+  animation:rise .3s ease}
+@keyframes rise{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+
+
+/* ---------- drag to another day ---------- */
+.item{touch-action:pan-y;cursor:grab}
+.item.lifting{opacity:.28}
+.ghost{position:fixed;z-index:80;pointer-events:none;transform:translate(-50%,-50%) rotate(-2.5deg) scale(1.06);
+  box-shadow:0 14px 34px -8px rgba(0,0,0,.65);opacity:.97}
+.cell.drop,.day.drop{outline:2px dashed var(--accent);outline-offset:-3px;background:rgba(138,164,255,.10)}
+
+/* ---------- livelier feedback ---------- */
+@keyframes pop{0%{transform:scale(1) rotate(0)}35%{transform:scale(1.55) rotate(-14deg)}
+  62%{transform:scale(.9) rotate(7deg)}100%{transform:scale(1) rotate(0)}}
+.item.justdone{animation:justdone .55s cubic-bezier(.34,1.56,.64,1)}
+@keyframes justdone{0%{transform:scale(1)}30%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes flash{0%{background:rgba(74,222,128,.30)}60%{background:rgba(74,222,128,.14)}100%{background:transparent}}
+.cell.flash,.day.flash,.gh.flash{animation:flash 1.1s ease}
+@keyframes wiggle{0%{transform:rotate(0) scale(1)}20%{transform:rotate(-11deg) scale(1.18)}
+  45%{transform:rotate(9deg) scale(1.14)}70%{transform:rotate(-5deg) scale(1.06)}100%{transform:rotate(0) scale(1)}}
+.bub.bump{animation:wiggle .7s cubic-bezier(.34,1.56,.64,1)}
+@keyframes cheer{0%{transform:scale(1) rotate(0)}25%{transform:scale(1.05) rotate(-.7deg)}
+  55%{transform:scale(1.02) rotate(.5deg)}100%{transform:scale(1) rotate(0)}}
+.pod.cheer{animation:cheer .8s cubic-bezier(.22,1,.36,1)}
+.spark{position:absolute;pointer-events:none;opacity:0;will-change:transform}
+@keyframes fly{
+  0%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}
+  70%{opacity:1}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.4)}}
+.ripple{position:fixed;z-index:70;pointer-events:none;border-radius:50%;border:2px solid var(--good);
+  animation:ripple .6s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes ripple{0%{width:8px;height:8px;opacity:.9;transform:translate(-50%,-50%)}
+  100%{width:110px;height:110px;opacity:0;transform:translate(-50%,-50%)}}
+.stats{margin-bottom:12px}
+
+
+/* ---------- a finished day stays tinted ---------- */
+.cell.cleared{background:rgba(74,222,128,.055)}
+.cell.cleared.now{background:rgba(74,222,128,.085)}
+.gh.cleared{background:rgba(74,222,128,.10)}
+.gh.cleared .dn{color:#7BE3A4}
+.cell.cleared .item{border-color:rgba(74,222,128,.22)}
+.dayhd.cleared{background:rgba(74,222,128,.10)}
+.dayhd.cleared .n{color:#7BE3A4}
+.day.cleared .dayrow{background:rgba(74,222,128,.05)}
+
+/* ---------- day pulse ---------- */
+.gh.pulse .dbar i,.dayhd.pulse .dbar i{animation:barfill .55s cubic-bezier(.22,1,.36,1)}
+@keyframes barfill{0%{filter:brightness(2.6)}100%{filter:brightness(1)}}
+.dayhd .dbar i{transition:width .5s cubic-bezier(.22,1,.36,1)}
+/* Tint with an inset shadow rather than background: the header's own background
+   varies (today / cleared / plain), and animating background meant a partly-done
+   day flashed and then settled on the wrong colour. */
+.gh.pulse,.dayhd.pulse{animation:hdpulse .6s ease}
+@keyframes hdpulse{0%{box-shadow:inset 0 0 0 99px rgba(74,222,128,.30)}
+  100%{box-shadow:inset 0 0 0 99px rgba(74,222,128,0)}}
+
+/* ---------- streak: flip + halo, nothing else animates like this ---------- */
+.bub.flip{animation:streakflip 1s cubic-bezier(.3,1.15,.4,1)}
+@keyframes streakflip{
+  0%{transform:rotateY(0) scale(1)}
+  25%{transform:rotateY(190deg) scale(1.34)}
+  55%{transform:rotateY(360deg) scale(1.16)}
+  75%{transform:rotateY(360deg) scale(1.24)}
+  100%{transform:rotateY(360deg) scale(1)}}
+.halo{position:absolute;inset:-6px;border-radius:50%;border:2.5px solid var(--warm);pointer-events:none;
+  animation:halo .95s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes halo{0%{opacity:.95;transform:scale(.72)}100%{opacity:0;transform:scale(2.1)}}
+.bub.glow{box-shadow:0 0 0 0 rgba(245,185,59,.65);animation:glow 1s ease-out}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(245,185,59,.7)}100%{box-shadow:0 0 0 22px rgba(245,185,59,0)}}
+
+
+/* ---------- repeat toggle switch ---------- */
+.repeatrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.switch{width:42px;height:24px;border-radius:14px;background:#3C414D;position:relative;flex:none;
+  transition:background .2s ease}
+.switch:hover{background:#454B58}
+.switch .knob{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#E9ECF2;
+  transition:left .22s cubic-bezier(.4,0,.2,1),background .2s}
+.switch.on{background:var(--good)}
+.switch.on .knob{left:20px;background:#0F2A1C}
+.switch.flip{animation:switchpop .3s cubic-bezier(.34,1.56,.64,1)}
+@keyframes switchpop{0%{transform:scale(1)}45%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+
+/* ---------- coin badge ---------- */
+.topright{display:flex;align-items:center;gap:16px}
+.coinbadge{display:flex;align-items:center;gap:6px;background:var(--raise);border:1px solid var(--line2);
+  border-radius:20px;padding:5px 12px 5px 7px;font-family:var(--disp);font-weight:700;font-size:14px;
+  color:#F5C863;transition:transform .18s}
+.coinbadge svg{width:19px;height:19px;flex:none}
+.coinbadge.gain{animation:coingain .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes coingain{0%{transform:scale(1)}40%{transform:scale(1.16)}100%{transform:scale(1)}}
+.coinbadge.spend{animation:coinspend .4s ease}
+@keyframes coinspend{0%{transform:scale(1)}40%{transform:scale(.9)}100%{transform:scale(1)}}
+
+/* ---------- accent theme overrides ---------- */
+body.accent-rose{--accent:#F0729E}
+body.accent-teal{--accent:#3FD1C6}
+body.accent-violet{--accent:#B98CF0}
+body.accent-coral{--accent:#FF8F6B}
+
+/* ---------- floating particles ---------- */
+.particle-field{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.particle{position:absolute;border-radius:50%;background:radial-gradient(circle,#F5C863,rgba(245,200,99,0));
+  opacity:.5;animation:drift linear infinite}
+@keyframes drift{
+  0%{transform:translateY(0) translateX(0);opacity:0}
+  10%{opacity:.55}
+  90%{opacity:.4}
+  100%{transform:translateY(-120vh) translateX(var(--dx,20px));opacity:0}}
+.wrap{position:relative;z-index:1}
+
+/* ---------- streak shimmer ---------- */
+.bub.streak.shimmer{background:linear-gradient(120deg,#FFD26E,#F0B429 30%,#FFF3C4 50%,#F0B429 70%,#D18A0A);
+  background-size:240% 240%;animation:shimmer 3.2s ease infinite}
+@keyframes shimmer{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+
+/* ---------- shop ---------- */
+.shopwrap{display:flex;flex-direction:column;gap:22px}
+.shopbal{display:flex;align-items:center;gap:12px;background:var(--raise);border:1px solid var(--line2);
+  border-radius:14px;padding:16px 20px}
+.shopbal svg{width:38px;height:38px;flex:none}
+.shopbal .n{font-family:var(--disp);font-size:30px;font-weight:700;color:#F5C863;line-height:1}
+.shopbal .l{font-size:12px;color:var(--dim);margin-top:1px}
+.shopsec h2{font-family:var(--disp);font-size:15px;font-weight:600;margin:0 0 3px}
+.shopsec .sub{font-size:12px;color:var(--faint);margin:0 0 12px}
+.shopgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.shopcard{background:var(--raise);border:1px solid var(--line2);border-radius:13px;padding:14px 15px;
+  display:flex;flex-direction:column;gap:9px}
+.shopcard.owned{border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.05)}
+.shopcard h4{margin:0;font-size:13.5px;font-weight:700}
+.shopcard p{margin:0;font-size:12px;color:var(--dim);line-height:1.4;flex:1}
+.shopcard .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.shopprice{display:flex;align-items:center;gap:5px;font-family:var(--disp);font-weight:700;font-size:14px;color:#F5C863}
+.shopprice svg{width:15px;height:15px}
+.buybtn{padding:6px 13px;border-radius:8px;font-size:12px;font-weight:700;background:var(--accent);color:#1A1D23}
+.buybtn:disabled{background:#3C414D;color:var(--faint);cursor:not-allowed}
+.ownedtag{font-size:11px;font-weight:700;color:#7BE3A4;letter-spacing:.02em}
+.swatches{display:flex;gap:8px}
+.swatch{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.swatch.active{border-color:#fff}
+
+
+/* ---------- settings gear ---------- */
+.gearbtn{width:34px;height:34px;border-radius:50%;background:var(--raise);border:1px solid var(--line2);
+  display:grid;place-items:center;flex:none;color:var(--dim);transition:color .15s,border-color .15s}
+.gearbtn:hover{color:var(--txt);border-color:#454B58}
+.gearbtn svg{width:17px;height:17px}
+
+/* ---------- settings modal ---------- */
+.setsec{margin-bottom:16px}
+.setsec:last-child{margin-bottom:0}
+.setsec h4{margin:0 0 8px;font-size:11.5px;color:var(--dim);font-weight:700;letter-spacing:.02em;text-transform:uppercase}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line2)}
+.setrow:first-of-type{border-top:0}
+.setrow .l{font-size:12.5px}
+.setswatches{display:flex;gap:9px;flex-wrap:wrap}
+.setswatch{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;
+  display:grid;place-items:center;color:#fff;font-size:12px}
+.setswatch.active{border-color:#fff;box-shadow:0 0 0 2px var(--panel)}
+.setempty{font-size:12px;color:var(--faint);padding:6px 0}
+
+/* ---------- achievements ---------- */
+.achhead{display:flex;align-items:center;gap:12px;background:var(--raise);border:1px solid var(--line2);
+  border-radius:14px;padding:16px 20px;margin-bottom:20px}
+.achhead svg{width:36px;height:36px;flex:none}
+.achhead .n{font-family:var(--disp);font-size:28px;font-weight:700;line-height:1}
+.achhead .l{font-size:12px;color:var(--dim)}
+.achgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.ach{background:var(--raise);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;
+  display:flex;gap:11px;align-items:flex-start;opacity:.5}
+.ach.done{opacity:1;border-color:rgba(240,180,41,.4);background:rgba(240,180,41,.06)}
+.ach .icon{width:30px;height:30px;flex:none;border-radius:9px;display:grid;place-items:center;
+  background:#2B303A;font-size:15px}
+.ach.done .icon{background:linear-gradient(140deg,#FFD26E,#F0B429)}
+.ach h4{margin:0;font-size:12.5px;font-weight:700}
+.ach p{margin:2px 0 0;font-size:11px;color:var(--faint);line-height:1.35}
+.achsec{margin-bottom:20px}
+.achsec h2{font-family:var(--disp);font-size:14px;font-weight:600;margin:0 0 10px;color:var(--dim)}
+
+/* ---------- claiming ---------- */
+.ach.ready{opacity:1;border-color:rgba(240,180,41,.75);background:rgba(240,180,41,.10);
+  animation:readyglow 2.4s ease-in-out infinite}
+@keyframes readyglow{0%,100%{box-shadow:0 0 0 0 rgba(240,180,41,0)}
+  50%{box-shadow:0 0 0 3px rgba(240,180,41,.16)}}
+.ach.ready .icon{background:linear-gradient(140deg,#FFD26E,#F0B429);color:#7A4E06;font-weight:800}
+.achfoot{margin-top:7px;font-size:11px;color:var(--faint);display:flex;align-items:center;gap:4px}
+.achfoot svg{vertical-align:-2px}
+.achfoot.claimed{color:#7BE3A4;font-weight:600}
+.claimbtn{margin-top:8px;padding:5px 11px;border-radius:8px;font-size:11.5px;font-weight:700;
+  background:linear-gradient(140deg,#FFD26E,#F0B429);color:#6B4405;display:inline-flex;
+  align-items:center;gap:4px;line-height:1}
+.claimbtn:hover{filter:brightness(1.08)}
+.claimbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  background:rgba(240,180,41,.09);border:1px solid rgba(240,180,41,.42);border-radius:14px;
+  padding:13px 18px;margin-bottom:20px}
+.claimbar .cb-l{display:flex;align-items:center;gap:11px}
+.claimbar .n{font-family:var(--disp);font-size:16px;font-weight:700}
+.claimbar .l{font-size:12px;color:var(--dim);margin-top:1px}
+.secdot{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 5px;margin-left:7px;
+  border-radius:9px;background:#E5484D;color:#fff;font-size:10.5px;font-weight:800;
+  font-family:var(--body);vertical-align:1px}
+.links button .dot{position:absolute;top:-3px;right:-9px;width:8px;height:8px;border-radius:50%;
+  background:#E5484D;box-shadow:0 0 0 2px var(--bg);animation:dotpulse 1.9s ease-in-out infinite}
+@keyframes dotpulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.25);opacity:.75}}
+
+/* ---------- duckling ---------- */
+#duckHost{position:fixed;inset:0;pointer-events:none;z-index:40}
+.duck{position:fixed;width:34px;height:34px;transform:translate(-32%,-88%);transition:left .5s cubic-bezier(.22,1,.36,1),top .5s cubic-bezier(.22,1,.36,1)}
+.duck.land{animation:duckland .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes duckland{0%{transform:translate(-32%,-88%) scale(.4) rotate(-8deg)}60%{transform:translate(-32%,-88%) scale(1.12) rotate(4deg)}100%{transform:translate(-32%,-88%) scale(1) rotate(0)}}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+.brand b{font-weight:inherit}
+.gate{max-width:360px;margin:16vh auto 0;padding:0 20px}
+.gate h1{margin:0 0 8px;font-family:var(--disp);font-size:24px}
+.gatetext{color:var(--dim);margin:0 0 16px}
+.gateerr{color:#F2705A;margin:0 0 10px;min-height:1.45em}
+.gate a.btn{text-decoration:none}
+.btn:disabled{opacity:.5;cursor:default}
+.redo{margin:0;padding-left:18px;max-height:40vh;overflow:auto}
+.backuprow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:480px){
+  .topright{flex-wrap:wrap;width:100%}
+  .links{width:100%;justify-content:space-between;gap:8px}
+}
+@media(max-width:900px){
+  .wrap{padding:14px 10px 60px}
+  .panel{padding:12px;border-radius:0 12px 12px 12px}
+  .grid{display:none}
+  .daylist{display:block}
+  .pod{flex:1 1 calc(50% - 5px);min-width:0}
+}
+</style>
+</head>
+<body>
+<div id="gate"></div>
+<div id="app" hidden>
+<div id="particleField"></div>
+<div id="duckHost"></div>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><b id="semesterName"></b><span id="tagline"></span></div>
+    <div class="topright">
+      <div class="coinbadge" id="coinBadge"></div>
+      <button class="gearbtn" data-settings title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06A2 2 0 1 1 7.04 4.3l.06.06A1.65 1.65 0 0 0 8.92 4.7 1.65 1.65 0 0 0 9.99 3.2V3a2 2 0 0 1 4 0v.09c0 .68.4 1.28 1 1.51.62.27 1.36.14 1.87-.37l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.23.6.83 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+      <div class="links">
+        <button data-home>Home</button>
+        <button data-page="stats">Stats</button>
+        <button data-page="achievements">Achievements<span class="dot" id="achDot" hidden></span></button>
+        <button data-page="shop">Shop</button>
+      </div>
+    </div>
+  </div>
+  <div id="strip"></div>
+  <div class="tabstrip" id="tabs"></div>
+  <div class="panel" id="panel"></div>
+</div>
+</div>
+<div id="overlay"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script>
+const TYPES = {
+  read:   { label:'Reading',      bg:'rgba(200,90,196,.15)',  fg:'#E2A0E2', bd:'rgba(200,90,196,.32)' },
+  src:    { label:'Source',       bg:'rgba(167,139,250,.13)', fg:'#C4B2F7', bd:'rgba(167,139,250,.28)' },
+  online: { label:'Online HW',    bg:'rgba(240,180,41,.13)',  fg:'#EFC05C', bd:'rgba(240,180,41,.30)' },
+  sheet:  { label:'Worksheet',    bg:'rgba(53,196,216,.12)',  fg:'#67D2E2', bd:'rgba(53,196,216,.28)' },
+  watch:  { label:'Watch/Listen', bg:'rgba(124,155,255,.13)', fg:'#9DB3FF', bd:'rgba(124,155,255,.29)' },
+  study:  { label:'Study',        bg:'rgba(160,174,192,.10)', fg:'#A8B2BF', bd:'rgba(160,174,192,.22)' },
+  quiz:   { label:'Quiz',         bg:'rgba(61,220,151,.12)',  fg:'#6FE0AF', bd:'rgba(61,220,151,.28)' },
+  paper:  { label:'Paper',        bg:'rgba(242,123,169,.13)', fg:'#F294BC', bd:'rgba(242,123,169,.30)' },
+  task:   { label:'Other',        bg:'rgba(154,166,181,.10)', fg:'#AAB4C2', bd:'rgba(154,166,181,.22)' },
+  exam:   { label:'Exam',         bg:'rgba(242,112,90,.18)',  fg:'#FF9B86', bd:'rgba(242,112,90,.42)' }
+};
+
+/* ===== Shop catalog =====
+   "animation" items are the celebration effects that used to run automatically, now
+   unlockable in the exact order they used to fire, cheapest (fires first) to priciest
+   (fires last). "style"/"sound" items are new extras. */
+const SHOP_ITEMS = [
+  { id:'anim_pop',       name:'Pop & Ring',       price:8,  cat:'animation',
+    desc:'The checkbox springs as it fills, and a green ring pulses outward from it — a quick, quiet confirmation on every single check.' },
+  { id:'anim_day',       name:'Day Pulse',        price:14, cat:'animation',
+    desc:"A bright pulse on the day's progress bar and number as it fills up." },
+  { id:'anim_sweep',     name:'Green Sweep',      price:22, cat:'animation',
+    desc:'A green wash sweeps across a day the instant you clear the whole thing.' },
+  { id:'anim_today',     name:'Today Burst',      price:34, cat:'animation',
+    desc:'A confetti burst and bounce on the Today ring when the day is fully done.' },
+  { id:'anim_streak',    name:'Streak Flip',      price:50, cat:'animation',
+    desc:'The streak coin flips end over end and glows gold whenever your streak grows.' },
+  { id:'anim_week',      name:'Week Burst',       price:72, cat:'animation',
+    desc:'The big one — a full confetti burst on the week ring when the whole week is cleared.' },
+  { id:'theme_rose',     name:'Rose Accent',      price:22, cat:'accent', tier:1, hue:'#F0729E',
+    desc:'Swap the interface accent color from blue to rose.' },
+  { id:'theme_teal',     name:'Teal Accent',      price:22, cat:'accent', tier:1, hue:'#3FD1C6',
+    desc:'Swap the interface accent color from blue to teal.' },
+  { id:'theme_violet',   name:'Violet Accent',    price:45, cat:'accent', tier:2, hue:'#B98CF0',
+    desc:'A richer, rarer accent color — deep violet.' },
+  { id:'theme_coral',    name:'Coral Accent',     price:45, cat:'accent', tier:2, hue:'#FF8F6B',
+    desc:'A richer, rarer accent color — warm coral.' },
+  { id:'streak_shimmer', name:'Streak Shimmer',   price:45, cat:'style',
+    desc:'The streak coin gets a slow, shimmering gold gradient instead of a flat fill.' },
+  { id:'particles',      name:'Floating Particles', price:65, cat:'style',
+    desc:'Faint gold specks drift softly across the background, like dust in sunlight.' },
+  { id:'duck',           name:'Duckling Companion', price:150, cat:'companion',
+    desc:"A baby duck that lives on the page with you. It resettles somewhere new — perched on a card, a tab, a line of text — every time you switch pages." }
+];
+
+/* ===== Achievements =====
+   The class and type ladders are generated rather than hand-listed, so every
+   class row and every assignment type gets a I / II / III set at matching
+   thresholds — including rows that have nothing scheduled in them yet. The class
+   ladder comes with the semester's own data.
+
+   Tier rewards are per-achievement (4 / 8 / 14) rather than the flat category
+   rate, because there are now a lot of these and a tier I should not pay the
+   same as a tier III. */
+const ROMAN = ['I','II','III'];
+const TIER_REWARD = [4, 8, 14];
+
+const TYPE_LADDER = {
+  read:   { title:'Bookworm',          noun:'readings',        tiers:[10,25,50] },
+  sheet:  { title:'Worksheet Warrior', noun:'worksheets',      tiers:[10,25,50] },
+  online: { title:'Screen Time',       noun:'online sets',     tiers:[10,25,50] },
+  src:    { title:'Primary Source',    noun:'sources',         tiers:[5,15,30]  },
+  watch:  { title:'Watchlist',         noun:'watch/listens',   tiers:[5,15,30]  },
+  study:  { title:'Study Hall',        noun:'study blocks',    tiers:[5,15,30]  },
+  quiz:   { title:'Quiz Whiz',         noun:'quizzes',         tiers:[5,15,30]  },
+  paper:  { title:'Wordsmith',         noun:'papers',          tiers:[3,10,20]  },
+  task:   { title:'Odd Jobs',          noun:'other items',     tiers:[5,15,30]  },
+  exam:   { title:'Battle-Tested',     noun:'exams',           tiers:[3,10,20]  }
+};
+
+const ladder = (cat, prefix, spec, nounOf, doneOf) =>
+  Object.entries(spec).flatMap(([key, def]) =>
+    def.tiers.map((n, i) => ({
+      id: `${prefix}_${key}_${n}`,
+      cat,
+      name: `${def.title} — ${ROMAN[i]}`,
+      desc: `Complete ${n} ${nounOf(key, def)}.`,
+      reward: TIER_REWARD[i],
+      check: () => doneOf(key) >= n
+    })));
+
+/* classDone / typeDone are declared further down the file, so they are referenced
+   through arrows rather than passed by value. */
+const className = k => (CLASSES.find(c => c.id === k) || { name:k }).name;
+
+const TYPE_ACH = ladder('type', 't', TYPE_LADDER,
+  (k, def) => def.noun, k => typeDone(k));
+
+const GENERAL_ACH = [
+  /* ---- milestones ---- */
+  { id:'m25',   cat:'milestone', name:'Getting Going',   desc:'Complete 25 assignments total.',   check:() => totalDone() >= 25 },
+  { id:'m50',   cat:'milestone', name:'Half Century',    desc:'Complete 50 assignments total.',   check:() => totalDone() >= 50 },
+  { id:'m100',  cat:'milestone', name:'Triple Digits',   desc:'Complete 100 assignments total.',  check:() => totalDone() >= 100 },
+  { id:'m150',  cat:'milestone', name:'In the Groove',   desc:'Complete 150 assignments total.',  check:() => totalDone() >= 150 },
+  { id:'m200',  cat:'milestone', name:'Deep Focus',      desc:'Complete 200 assignments total.',  check:() => totalDone() >= 200 },
+  { id:'m250',  cat:'milestone', name:'Nearly There',    desc:'Complete 250 assignments total.',  check:() => totalDone() >= 250 },
+  { id:'m300',  cat:'milestone', name:'Semester MVP',    desc:'Complete 300 assignments total.',  check:() => totalDone() >= 300 },
+  { id:'m400',  cat:'milestone', name:'Four Hundred',    desc:'Complete 400 assignments total.',  reward:14, check:() => totalDone() >= 400 },
+  { id:'m500',  cat:'milestone', name:'Halfway to a Thousand', desc:'Complete 500 assignments total.', reward:16, check:() => totalDone() >= 500 },
+  { id:'m750',  cat:'milestone', name:'Machine',         desc:'Complete 750 assignments total.',  reward:20, check:() => totalDone() >= 750 },
+  { id:'m1000', cat:'milestone', name:'Four Digits',     desc:'Complete 1000 assignments total.', reward:30, check:() => totalDone() >= 1000 },
+
+  /* ---- weeks (shown under Milestones) ---- */
+  { id:'week_1',  cat:'milestone', name:'Clean Sweep — I',   desc:'Fully clear one entire week.', reward:4,  check:() => perfectWeeksCount() >= 1 },
+  { id:'week_5',  cat:'milestone', name:'Clean Sweep — II',  desc:'Fully clear 5 weeks.',         reward:8,  check:() => perfectWeeksCount() >= 5 },
+  { id:'week_10', cat:'milestone', name:'Clean Sweep — III', desc:'Fully clear 10 weeks.',        reward:14, check:() => perfectWeeksCount() >= 10 },
+  { id:'week_15', cat:'milestone', name:'Perfect Semester',  desc:'Fully clear 15 weeks.',        reward:25, check:() => perfectWeeksCount() >= 15 },
+
+  /* ---- streaks ---- */
+  { id:'s3',  cat:'streak', name:'Three in a Row',   desc:'Reach a 3-day streak.',  check:() => bestStreak() >= 3 },
+  { id:'s5',  cat:'streak', name:'Five Straight',    desc:'Reach a 5-day streak.',  check:() => bestStreak() >= 5 },
+  { id:'s7',  cat:'streak', name:'One Week Strong',  desc:'Reach a 7-day streak.',  check:() => bestStreak() >= 7 },
+  { id:'s10', cat:'streak', name:'Double Digits',    desc:'Reach a 10-day streak.', check:() => bestStreak() >= 10 },
+  { id:'s14', cat:'streak', name:'Two Weeks Solid',  desc:'Reach a 14-day streak.', check:() => bestStreak() >= 14 },
+  { id:'s21', cat:'streak', name:'Habit Formed',     desc:'Reach a 21-day streak.', check:() => bestStreak() >= 21 },
+  { id:'s30', cat:'streak', name:'Unstoppable',      desc:'Reach a 30-day streak.', check:() => bestStreak() >= 30 },
+  { id:'s45', cat:'streak', name:'Six Weeks Deep',   desc:'Reach a 45-day streak.', reward:14, check:() => bestStreak() >= 45 },
+  { id:'s60', cat:'streak', name:'Two Months',       desc:'Reach a 60-day streak.', reward:18, check:() => bestStreak() >= 60 },
+  { id:'s90', cat:'streak', name:'Whole Semester',   desc:'Reach a 90-day streak.', reward:30, check:() => bestStreak() >= 90 },
+
+  /* ---- by type (generated I / II / III) ---- */
+  ...TYPE_ACH,
+  { id:'t_read_20',  cat:'type', name:'Well Read',      desc:'Complete 20 readings.',   reward:6, check:() => typeDone('read') >= 20 },
+  { id:'t_sheet_20', cat:'type', name:'Sheet Stack',    desc:'Complete 20 worksheets.', reward:6, check:() => typeDone('sheet') >= 20 },
+
+  /* ---- coins ---- */
+  { id:'coin_100',  cat:'coins', name:'Piggy Bank — I',   desc:'Earn 100 coins lifetime.',  check:() => coinsEarned() >= 100 },
+  { id:'coin_250',  cat:'coins', name:'Piggy Bank — II',  desc:'Earn 250 coins lifetime.',  check:() => coinsEarned() >= 250 },
+  { id:'coin_500',  cat:'coins', name:'Piggy Bank — III', desc:'Earn 500 coins lifetime.',  check:() => coinsEarned() >= 500 },
+  { id:'coin_1000', cat:'coins', name:'Treasury',         desc:'Earn 1000 coins lifetime.', reward:20, check:() => coinsEarned() >= 1000 },
+  { id:'coin_2000', cat:'coins', name:'Sovereign Wealth', desc:'Earn 2000 coins lifetime.', reward:30, check:() => coinsEarned() >= 2000 },
+
+  /* ---- shop ---- */
+  { id:'shop_first',     cat:'shop', name:'First Purchase', desc:'Unlock your first shop item.', check:() => (state.shop.owned||[]).length >= 1 },
+  { id:'shop_allanim',   cat:'shop', name:'Full Sequence',  desc:'Unlock every animation.',      check:() => ownsAllAnimations() },
+  { id:'shop_allaccent', cat:'shop', name:'Colorway',       desc:'Unlock every accent color.',   check:() => ownsAllAccents() },
+  { id:'shop_duck',      cat:'shop', name:'Adopted',        desc:'Bring home the duckling.',     check:() => owns('duck') },
+  { id:'shop_effects',   cat:'shop', name:'All the Extras', desc:'Unlock every effect.',         reward:15,
+    check:() => SHOP_ITEMS.filter(i => i.cat === 'style').every(i => owns(i.id)) },
+  { id:'shop_all',       cat:'shop', name:'Cleaned Out',    desc:'Unlock every single shop item.', reward:40,
+    check:() => SHOP_ITEMS.every(i => owns(i.id)) }
+];
+
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const D = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const S = dt => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+const addD = (s,n) => { const d = D(s); d.setDate(d.getDate()+n); return S(d); };
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmt = s => { const d = D(s); return `${MON[d.getMonth()]} ${d.getDate()}`; };
+const md  = s => { const d = D(s); return `${d.getMonth()+1}/${d.getDate()}`; };
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slug = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,26);
+const TODAY = S(new Date());
+
+const DAY_OFFSETS = [0,1,2,3,4,6];              // Mon Tue Wed Thu Fri Sun — no Saturday
+const DAY_NAMES   = ['Mon','Tue','Wed','Thu','Fri','Sun'];
+const WEEKDAY_KEY = ['mon','tue','wed','thu','fri','sun'];
+const WEEKDAY_FULL = { mon:'Monday', tue:'Tuesday', wed:'Wednesday', thu:'Thursday', fri:'Friday', sun:'Sunday' };
+const DOW_TO_KEY = { 1:'mon', 2:'tue', 3:'wed', 4:'thu', 5:'fri', 0:'sun' };
+const weekdayKeyOf = dateStr => DOW_TO_KEY[D(dateStr).getDay()];
+
+/* ================= semester data =================
+   Everything about a semester comes from its database record after sign-in.
+   Nothing about courses or assignments belongs in this file: it is public. */
+let SETUP = null, CLASSES = [], BREAKS = {}, BASE = [], ACHIEVEMENTS = [];
+let WEEK_COUNT = 0, WEEKS = [], ALL_DAYS = [], DAY_LABEL = {}, NOW_WEEK = 0;
+
+function applySetup(s){
+  SETUP = s;
+  CLASSES = s.classes;
+  BREAKS = s.breaks;
+  BASE = s.assignments;
+  WEEK_COUNT = s.weeks;
+  WEEKS = Array.from({length:WEEK_COUNT}, (_,i) => {
+    const start = addD(s.start, i*7);
+    return { n:i+1, start, end: addD(start,6), days: DAY_OFFSETS.map(o => addD(start,o)) };
+  });
+  ALL_DAYS = WEEKS.flatMap(w => w.days);
+  DAY_LABEL = {};
+  WEEKS.forEach(w => w.days.forEach((d,i) => { DAY_LABEL[d] = `${DAY_NAMES[i]} ${md(d)}`; }));
+  const now = WEEKS.findIndex(w => TODAY <= w.end);
+  NOW_WEEK = now < 0 ? WEEKS.length-1 : now;
+  ACHIEVEMENTS = [
+    ...GENERAL_ACH,
+    ...ladder('class', 'c', s.achievements.ladder, k => `${className(k)} assignments`, k => classDone(k)),
+    ...s.achievements.extra.map(a => ({ ...a, cat:'class', check:() => classDone(a.c) >= a.n }))
+  ];
+  document.title = s.title;
+  $('#semesterName').textContent = s.title;
+}
+
+/* ================= state ================= */
+const blankState = () => ({ done:{}, custom:[], removed:{}, links:{}, syllabi:{}, template:{}, moved:{}, recat:{}, claimed:{}, shop:{ owned:[], accent:'default', active:{} } });
+let state = blankState();
+let ui = { tab:0, page:null };
+
+const makeId = a => `${a.c}|${a.d}|${a.t}|${slug(a.x)}`;
+
+/* The database does not keep the order of fields, so sort them before comparing. */
+const sorted = v => Array.isArray(v) ? v.map(sorted)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])]))
+  : v;
+const pack = p => JSON.stringify(sorted(Object.fromEntries(Object.keys(blankState()).map(k => [k, p[k]]))));
+const snapshot = () => pack(state);
+
+/* ================= database =================
+   The address and publishable key are meant to be public. Privacy comes from the
+   rules in supabase/setup.sql. Never put a secret or service_role key here. */
+const SUPABASE_URL = 'https://qeboztxfyrzkogqjwneb.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_1VcF7KwPqf0m3piBfN2vZQ_sG0QrBH-';
+const DASHBOARD = 'https://supabase.com/dashboard/projects';
+
+let sb = null;          // Supabase client
+let row = null;         // { id, version, user } of the loaded semester
+let saved = '';         // progress the database is known to hold
+let pending = null;     // progress sent but not yet confirmed
+let saving = false, loading = false, saveTimer = null;
+
+const unsaved = () => !!row && (pending !== null || snapshot() !== saved);
+const table = () => sb.from('semesters');
+function check(r){
+  if (r.error) throw Object.assign(new Error(r.error.message), { status:r.status, code:r.error.code });
+  return r.data;
+}
+const COLUMNS = 'id,user_id,setup,progress,version';
+const fetchRow = async () => check(await table().select(COLUMNS).order('updated_at', { ascending:false }).limit(1).maybeSingle());
+
+/* Saves only if nobody else has saved since we loaded. Returns null if they have. */
+const writeRow = async patch => check(await table()
+  .update({ ...patch, version:row.version+1, updated_at:new Date().toISOString() })
+  .eq('id', row.id).eq('version', row.version).select('version').maybeSingle());
+
+function adopt(r){
+  const first = !row;
+  row = { id:r.id, version:r.version, user:r.user_id };
+  applySetup(r.setup);
+  state = { ...blankState(), ...r.progress };
+  saved = snapshot();
+  pending = null;
+  if (first || ui.tab >= WEEKS.length) ui.tab = NOW_WEEK;
+}
+
+function showTracker(){
+  $('#gate').innerHTML = '';
+  $('#app').hidden = false;
+  render();
+  setTimeout(repositionDuck, 80);
+}
+
+async function load(){
+  if (loading) return;
+  loading = true;
+  try {
+    const r = await fetchRow();
+    if (!r) { row = null; emptyGate(); return; }
+    adopt(r);
+    showTracker();
+  } catch(e){ fail(e); }
+  finally { loading = false; }
+}
+
+/* Picks up changes made on another device, unless something here is still unsaved. */
+async function refresh(){
+  if (loading || saving || !row || unsaved()) return;
+  loading = true;
+  try {
+    const r = await fetchRow();
+    if (unsaved() || saving) return;
+    if (!r) { row = null; emptyGate(); return; }
+    const changed = r.id !== row.id || r.version !== row.version;
+    if (changed) adopt(r);
+    if (changed || $('#app').hidden) showTracker();
+  } catch(e){ fail(e); }
+  finally { loading = false; }
+}
+
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, 400);     // debounce bursts of clicks
+}
+
+async function flush(){
+  clearTimeout(saveTimer);
+  if (saving || !unsaved()) return;
+  saving = true;
+  if (pending === null) pending = snapshot();
+  try {
+    const w = await writeRow({ progress:JSON.parse(pending) });
+    if (w) row.version = w.version;
+    else {
+      const latest = await fetchRow();
+      if (!latest) { row = null; emptyGate(); return; }
+      if (pack({ ...blankState(), ...latest.progress }) !== pending){
+        const redo = describeChanges(JSON.parse(saved), state);
+        adopt(latest); showTracker(); conflictModal(redo);
+        return;
+      }
+      /* Our own save got through earlier and only the reply was lost. */
+      row.version = latest.version;
+      applySetup(latest.setup);
+    }
+    saved = pending; pending = null;
+    if ($('#app').hidden) showTracker();
+  } catch(e){ fail(e); }
+  finally { saving = false; }
+  if (pending === null && unsaved()) flush();
+}
+
+/* Plain-English list of what differs, so it can be redone after a clash. */
+function describeChanges(from, to){
+  const names = {};
+  [...BASE, ...templateItems(), ...from.custom, ...to.custom].forEach(a => names[a.id] = a.x);
+  const name = id => `“${names[id] || 'an item'}”`;
+  const differs = (a, b) => JSON.stringify(sorted(a)) !== JSON.stringify(sorted(b));
+  const keys = k => [...new Set([...Object.keys(from[k]), ...Object.keys(to[k])])].filter(id => differs(from[k][id], to[k][id]));
+  const out = [];
+  keys('done').forEach(id => out.push(`${to.done[id] ? 'Checked off' : 'Unchecked'} ${name(id)}`));
+  const was = Object.fromEntries(from.custom.map(a => [a.id, a])), is = Object.fromEntries(to.custom.map(a => [a.id, a]));
+  Object.keys({ ...was, ...is }).filter(id => differs(was[id], is[id]))
+    .forEach(id => out.push(`${!was[id] ? 'Added' : !is[id] ? 'Deleted' : 'Edited'} ${name(id)}`));
+  keys('removed').forEach(id => out.push(`Deleted or replaced ${name(id)}`));
+  keys('moved').forEach(id => out.push(to.moved[id] ? `Moved ${name(id)} to ${fmt(to.moved[id])}` : `Moved ${name(id)} back`));
+  keys('links').forEach(id => out.push(`Changed the link on ${name(id)}`));
+  keys('recat').forEach(id => out.push(`Changed the class or type of ${name(id)}`));
+  keys('syllabi').forEach(id => out.push(`Changed the syllabus link for ${className(id)}`));
+  keys('template').forEach(id => out.push(`Changed what repeats weekly in ${className(id)}`));
+  keys('claimed').forEach(id => out.push(`Claimed “${(ACHIEVEMENTS.find(a => a.id === id) || { name:id }).name}”`));
+  to.shop.owned.filter(id => !from.shop.owned.includes(id))
+    .forEach(id => out.push(`Bought “${(SHOP_ITEMS.find(i => i.id === id) || { name:id }).name}”`));
+  if (from.shop.accent !== to.shop.accent || differs(from.shop.active, to.shop.active)) out.push('Changed color or animation settings');
+  return [...new Set(out)];
+}
+function conflictModal(redo){
+  if (!redo.length) return;
+  modal(`<h3>Another device saved first</h3>
+    <p class="gatetext">You're now seeing the newer version. These changes from this device were not saved, so please redo any you still want:</p>
+    <ul class="redo">${redo.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    <div class="mrow"><button class="btn" data-close style="margin-left:auto">Got it</button></div>`);
+}
+
+/* ================= screens shown instead of the tracker ================= */
+function gate(title, text, body){
+  closeModal();
+  $('#app').hidden = true;
+  $('#gate').innerHTML = `<main class="gate"><h1>${title}</h1><p class="gatetext">${text}</p>${body}</main>`;
+  const f = $('#gate').querySelector('input:not([hidden]),button'); if (f) f.focus();
+}
+const tryAgain = '<button class="btn" data-retry>Try again</button>';
+const waitingNote = () => unsaved() ? ' Your last changes are still waiting in this tab, so keep it open.' : '';
+function fail(e){
+  if (e.status === 401 || e.status === 403) signInGate('Please sign in again.' + waitingNote());
+  else if (!navigator.onLine) offlineGate();
+  else if (!e.status || e.status >= 500)
+    gate("Can't reach Supabase", 'It may be paused, or your connection may be down.' + waitingNote(),
+      `<div class="mrow">${tryAgain}<a class="btn sec" href="${DASHBOARD}" target="_blank" rel="noopener">Open Supabase</a></div>`);
+  else gate('Something went wrong', esc(e.message) + waitingNote(), `<div class="mrow">${tryAgain}</div>`);
+}
+function offlineGate(){
+  gate("You're offline", 'The tracker will be back when your connection is.' + waitingNote(), `<div class="mrow">${tryAgain}</div>`);
+}
+function signInGate(text){
+  gate('Semester tracker', text || 'Sign in to see your semester.', `<form id="signIn">
+    <div class="f"><label for="siEmail">Email</label><input id="siEmail" type="email" autocomplete="username" required></div>
+    <div class="f"><label for="siPass">Password</label><input id="siPass" type="password" autocomplete="current-password" required></div>
+    <p class="gateerr" id="siErr" role="alert"></p>
+    <button class="btn" type="submit">Sign in</button></form>`);
+}
+const RESTORE_INPUT = '<input type="file" id="restoreFile" accept=".json,application/json" aria-label="Backup file" hidden>';
+function emptyGate(){
+  gate('Nothing here yet', 'Restore your semester file to get started.',
+    `<div class="mrow"><button class="btn" data-restore>Restore backup</button><button class="btn sec" data-signout>Sign out</button></div>${RESTORE_INPUT}`);
+}
+
+async function signIn(form){
+  const btn = form.querySelector('button'), err = $('#siErr');
+  btn.disabled = true; err.textContent = '';
+  const { data, error } = await sb.auth.signInWithPassword({ email:$('#siEmail').value.trim(), password:$('#siPass').value });
+  btn.disabled = false;
+  if (error){
+    if (!error.status || error.status >= 500) { fail(error); return; }
+    err.textContent = error.status === 400 ? 'That email or password is not right.' : error.message;
+    return;
+  }
+  /* Signed back in part-way through a save: finish it rather than reloading over it. */
+  if (row && row.user === data.user.id && unsaved()) flush();
+  else { row = null; load(); }
+}
+async function signOut(){
+  await flush();
+  if (unsaved() && !confirm('Your last changes have not been saved. Sign out anyway?')) return;
+  const { error } = await sb.auth.signOut({ scope:'local' });     // other devices stay signed in
+  if (error) { toast("Couldn't sign out. Check your connection and try again."); return; }
+  row = null; pending = null;
+  location.reload();
+}
+
+async function start(){
+  if (!SUPABASE_URL || !SUPABASE_KEY) { gate('Almost ready', 'This tracker is not connected to its database yet.', ''); return; }
+  if (!window.supabase) { navigator.onLine ? fail({}) : offlineGate(); return; }     // library did not load
+  sb = sb || window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    global:{ fetch:(url, o = {}) => fetch(url, { ...o, signal:o.signal || AbortSignal.timeout(15000) }) }
+  });
+  const { data, error } = await sb.auth.getSession();
+  if (error && (!error.status || error.status >= 500)) { fail(error); return; }
+  if (!data.session) { signInGate(); return; }
+  load();
+}
+function retry(){
+  if (!window.supabase) { location.reload(); return; }
+  if (!row) start();
+  else if (unsaved()) flush();
+  else refresh();
+}
+window.addEventListener('offline', () => { if (row) offlineGate(); });
+window.addEventListener('online', () => { if ($('#app').hidden && !$('#signIn')) retry(); });
+window.addEventListener('focus', refresh);
+document.addEventListener('visibilitychange', () => { document.hidden ? flush() : refresh(); });
+window.addEventListener('beforeunload', e => { if (unsaved()) e.preventDefault(); });
+
+/* ================= backup and restore ================= */
+function downloadBackup(){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ format:2, setup:SETUP, progress:JSON.parse(snapshot()) })], { type:'application/json' }));
+  a.download = `semester-tracker-backup-${TODAY}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* Returns { setup, progress }, or throws if the file isn't a tracker backup.
+   Older backups hold only progress, so their setup is null. */
+function parseBackup(text){
+  const d = JSON.parse(text);
+  const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  const strings = (o, ks) => isObj(o) && ks.every(k => typeof o[k] === 'string');
+  const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s);
+  const isItem = a => strings(a, ['id','c','d','t','x']) && isDay(a.d) && !!TYPES[a.t];
+  const progressOk = p => isObj(p)
+    && ['done','removed','links','syllabi','template','moved','recat','claimed'].every(k => isObj(p[k]))
+    && Array.isArray(p.custom) && p.custom.every(isItem)
+    && isObj(p.shop) && Array.isArray(p.shop.owned) && isObj(p.shop.active) && typeof p.shop.accent === 'string';
+  const setupOk = s => strings(s, ['title','start']) && isDay(s.start)
+    && Number.isInteger(s.weeks) && s.weeks > 0 && s.weeks <= 60 && isObj(s.breaks)
+    && Array.isArray(s.classes) && s.classes.length > 0
+    && s.classes.every(c => strings(c, ['id','name','full','color']) && /^[\w-]+$/.test(c.id) && /^#[0-9a-f]{3,8}$/i.test(c.color))
+    && Array.isArray(s.assignments) && s.assignments.every(isItem)
+    && isObj(s.achievements) && isObj(s.achievements.ladder) && Array.isArray(s.achievements.extra)
+    && Object.values(s.achievements.ladder).every(l => strings(l, ['title']) && Array.isArray(l.tiers))
+    && s.achievements.extra.every(a => strings(a, ['id','name','desc','c']) && Number.isFinite(a.n));
+  const full = isObj(d) && d.format === 2;
+  const progress = full ? d.progress : d;
+  if (!progressOk(progress) || (full && !setupOk(d.setup))) throw new Error('not a tracker backup');
+  return { setup:full ? d.setup : null, progress:JSON.parse(pack(progress)) };
+}
+
+/* Drops tasks whose class is not in the semester: no row exists to show them in,
+   but they would still count toward their day. Returns how many were dropped. */
+function dropUnknownClasses(p, classes){
+  const known = new Set(classes.map(c => c.id));
+  const gone = p.custom.filter(a => !known.has(a.c));
+  p.custom = p.custom.filter(a => known.has(a.c));
+  gone.forEach(a => ['done','moved','links','recat','removed'].forEach(k => delete p[k][a.id]));
+  Object.keys(p.template).forEach(c => { if (!known.has(c)) delete p.template[c]; });
+  Object.entries(p.recat).forEach(([id, r]) => {
+    if (r && r.c && !known.has(r.c)) { delete r.c; if (!Object.keys(r).length) delete p.recat[id]; }
+  });
+  return gone.length;
+}
+
+async function restoreBackup(file){
+  let next;
+  try { next = parseBackup(await file.text()); }
+  catch(e){ toast("That file isn't a tracker backup. Nothing was changed."); return; }
+  if (!next.setup && !row){ toast('This older backup has no classes in it. Restore your full semester file first. Nothing was changed.'); return; }
+  await flush();
+  if (saving || unsaved()){ toast('Still saving your last changes. Try again in a moment.'); return; }
+  const setup = next.setup || SETUP;
+  const dropped = dropUnknownClasses(next.progress, setup.classes);
+  if ((row || dropped) && !confirm(
+    (row ? 'Replace everything in this tracker with the backup? This cannot be undone.' : 'Restore this backup?')
+    + (dropped ? `\n\n${dropped} added task(s) belong to a class that is not in this semester and will be left out.` : ''))) return;
+  const patch = { name:setup.title, setup, progress:next.progress };
+  saving = true;
+  try {
+    const ok = row ? await writeRow(patch) : check(await table().insert(patch).select('id').single());
+    const latest = await fetchRow();
+    if (latest) adopt(latest);
+    closeModal(); showTracker();
+    toast(ok ? 'Backup restored' : 'Another device saved first, so nothing was restored. Try again.');
+  } catch(e){ fail(e); }
+  finally { saving = false; }
+}
+
+function toast(msg){
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+/* ================= derived ================= */
+function templateItems(){
+  const out = [];
+  Object.entries(state.template || {}).forEach(([cls, byDay]) => {
+    Object.entries(byDay).forEach(([wd, list]) => {
+      const idx = WEEKDAY_KEY.indexOf(wd); if (idx < 0) return;
+      list.forEach((entry, k) => WEEKS.forEach(w => {
+        const date = w.days[idx];
+        if (BREAKS[date]) return;
+        out.push({ c:cls, d:date, t:entry.t, x:entry.x, id:`tpl|${cls}|${wd}|${k}|${date}`, tpl:true });
+      }));
+    });
+  });
+  return out;
+}
+const allItems = () => [...BASE, ...templateItems(), ...state.custom]
+  .filter(a => !state.removed[a.id])
+  .map(a => {
+    const mv = state.moved[a.id], rc = (state.recat || {})[a.id];
+    if (!mv && !rc) return a;
+    /* Overrides are layered on top rather than written back into BASE/template,
+       so the item keeps its original id — which is what state.done is keyed by.
+       Recategorising an assignment therefore never loses its checkmark. */
+    const out = { ...a };
+    if (mv) out.d = mv;
+    if (rc && rc.c) out.c = rc.c;
+    if (rc && rc.t) out.t = rc.t;
+    return out;
+  });
+const itemsOn = (date, cls) => allItems().filter(a => a.d === date && (!cls || a.c === cls));
+const isDone = id => !!state.done[id];
+const clsOf = id => CLASSES.find(c => c.id === id) || CLASSES[0];
+const owns = id => (state.shop.owned || []).includes(id);
+const active = id => owns(id) && state.shop.active[id] !== false;
+
+/* ---------- coins ---------- */
+function coinValue(a){
+  if (a.final) return 5;
+  if (a.t === 'exam') return 3;
+  return 1;
+}
+function coinsEarned(){
+  let total = 0;
+  allItems().forEach(a => { if (isDone(a.id)) total += coinValue(a); });
+  ALL_DAYS.forEach(d => { if (dayStatus(d) === 'full') total += 1; });
+  WEEKS.forEach(w => { const p = prog(w.days); if (p.total && p.done === p.total) total += 2; });
+  return total;
+}
+function coinsSpent(){
+  return SHOP_ITEMS.filter(i => owns(i.id)).reduce((s,i) => s + i.price, 0);
+}
+
+/* ---------- achievement rewards ----------
+   Achievements no longer top up the balance the moment their condition is met —
+   you have to go to the Achievements page and claim them. Only claimed rewards
+   count toward the balance below.
+
+   Note this is deliberately kept OUT of coinsEarned(): the 'coins' achievements
+   test coinsEarned(), so paying rewards into it would let a claim satisfy the
+   very achievement that produced it. */
+const REWARD = { milestone:10, streak:8, class:6, type:6, coins:12, shop:15 };
+const rewardOf = a => (a.reward != null ? a.reward : (REWARD[a.cat] || 5));
+
+const isMet     = a => { try { return !!a.check(); } catch(e){ return false; } };
+const isClaimed = a => !!state.claimed[a.id];
+const claimable = () => ACHIEVEMENTS.filter(a => isMet(a) && !isClaimed(a));
+const claimedRewards = () =>
+  ACHIEVEMENTS.filter(isClaimed).reduce((s,a) => s + rewardOf(a), 0);
+
+const coinBalance = () => coinsEarned() + claimedRewards() - coinsSpent();
+
+/* ---------- achievement helpers (referenced by ACHIEVEMENTS in data.js) ---------- */
+const totalDone = () => allItems().filter(a => isDone(a.id)).length;
+const classDone = cid => allItems().filter(a => a.c === cid && isDone(a.id)).length;
+const typeDone = t => allItems().filter(a => a.t === t && isDone(a.id)).length;
+const perfectWeeksCount = () => WEEKS.filter(w => { const p = prog(w.days); return p.total && p.done === p.total; }).length;
+const ownsAllAnimations = () => SHOP_ITEMS.filter(i => i.cat === 'animation').every(i => owns(i.id));
+const ownsAllAccents = () => SHOP_ITEMS.filter(i => i.cat === 'accent').every(i => owns(i.id));
+const tokensEarned = () => ACHIEVEMENTS.filter(isClaimed).length;
+const prog = days => {
+  const l = days.flatMap(d => itemsOn(d));
+  return { done: l.filter(a => isDone(a.id)).length, total: l.length };
+};
+function dayStatus(date){
+  if (BREAKS[date]) return 'brk';
+  const l = itemsOn(date);
+  if (!l.length) return 'free';
+  const n = l.filter(a => isDone(a.id)).length;
+  return n === l.length ? 'full' : (n ? 'part' : 'none');
+}
+function streak(){
+  let c = 0;
+  const past = ALL_DAYS.filter(d => d <= TODAY);
+  for (let i = past.length-1; i >= 0; i--){
+    const d = past[i], st = dayStatus(d);
+    if (st === 'full') c++;
+    else if (st === 'free' || st === 'brk') continue;
+    else if (d === TODAY) continue;              // today still in progress
+    else break;
+  }
+  return c;
+}
+function bestStreak(){
+  let run = 0, best = 0;
+  ALL_DAYS.filter(d => d <= TODAY).forEach(d => {
+    const st = dayStatus(d);
+    if (st === 'full') { run++; best = Math.max(best, run); }
+    else if (st !== 'free' && st !== 'brk') run = 0;
+  });
+  return best;
+}
+
+/* ================= pieces ================= */
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+
+function itemHTML(a){
+  const ty = TYPES[a.t] || TYPES.task;
+  const done = isDone(a.id);
+  const url = state.links[a.id] || '';
+  const label = url
+    ? `<a class="t" href="${esc(url)}" target="_blank" rel="noopener">${esc(a.x)}</a>`
+    : `<span class="t">${esc(a.x)}</span>`;
+  return `<div class="item ${a.t} ${done?'done':''}" style="--ib:${ty.bg};--if:${ty.fg};--ibd:${ty.bd}" data-open="${esc(a.id)}">
+    <button class="box ${done?'on':''}" data-toggle="${esc(a.id)}" aria-label="Done">${CHECK}</button>
+    ${label}${url?'<span class="lk">↗</span>':''}
+  </div>`;
+}
+function weekBlock(wi, label){
+  const w = WEEKS[wi], p = prog(w.days);
+  const pct = p.total ? Math.round(p.done/p.total*100) : 100;
+
+  let g = '<div class="gh"></div>';
+  w.days.forEach((d,i) => {
+    const dp = prog([d]);
+    const full = dp.total && dp.done === dp.total;
+    g += `<div class="gh ${d===TODAY?'now':''} ${full?'cleared':''}" data-cellday="${d}">
+      <div class="dn">${DAY_NAMES[i]}${d===TODAY?' · today':''}</div>
+      <div class="dd">${md(d)}${BREAKS[d]?' · '+BREAKS[d]:''}</div>
+      <div class="dbar"><i class="${full?'all':''}" style="width:${dp.total?Math.round(dp.done/dp.total*100):0}%"></i></div></div>`;
+  });
+  CLASSES.forEach(c => {
+    const syl = state.syllabi[c.id];
+    g += `<div class="cls" style="--c:${c.color}" title="${esc(c.full)}"><b>${esc(c.name)}</b>${
+      syl ? `<a href="${esc(syl)}" target="_blank" rel="noopener">syllabus ↗</a>`
+          : `<a href="#" data-syl="${c.id}">+ syllabus</a>`}</div>`;
+    w.days.forEach(d => {
+      const dp = prog([d]);
+      const full = dp.total && dp.done === dp.total;
+      g += `<div class="cell ${d===TODAY?'now':''} ${BREAKS[d]?'brk':''} ${full?'cleared':''}" data-cellday="${d}">${
+        itemsOn(d, c.id).map(itemHTML).join('')}<button class="add" data-add="${c.id}|${d}">+</button></div>`;
+    });
+  });
+
+  let m = '';
+  w.days.forEach((d,i) => {
+    const dp = prog([d]);
+    const full = dp.total && dp.done === dp.total;
+    const groups = CLASSES.map(c => ({ c, list: itemsOn(d, c.id) })).filter(x => x.list.length);
+    m += `<div class="day ${full?'cleared':''}" data-cellday="${d}"><div class="dayhd ${d===TODAY?'now':''} ${full?'cleared':''}" data-cellday="${d}">
+      <div class="r"><span class="n">${DAY_NAMES[i]} ${md(d)}${d===TODAY?' · today':''}</span>
+      <em>${BREAKS[d] ? BREAKS[d] : (dp.total ? `${dp.total-dp.done} left` : 'nothing due')}</em></div>
+      <div class="dbar"><i class="${full?'all':''}" style="width:${dp.total?Math.round(dp.done/dp.total*100):0}%"></i></div></div>`;
+    groups.forEach(({c,list}) => {
+      m += `<div class="dayrow"><div class="rail" style="--c:${c.color}"></div><div class="items">
+        <div class="cname">${esc(c.name)}</div>${list.map(itemHTML).join('')}
+        <button class="add" data-add="${c.id}|${d}">+ add</button></div></div>`;
+    });
+    if (!groups.length && !BREAKS[d])
+      m += `<div class="dayrow"><div class="items"><button class="add" data-add="other|${d}">+ add something</button></div></div>`;
+  });
+
+  return `<div class="wk">
+    <div class="wkhd">
+      <h2>${label}</h2>
+      <span class="rng">${fmt(w.start)} – ${fmt(w.end)}</span>
+      <div class="wkbar"><i class="${pct===100?'all':''}" style="width:${pct}%"></i></div>
+      <span class="cnt">${p.done}/${p.total}</span>
+    </div>
+    <div class="grid">${g}</div>
+    <div class="daylist">${m}</div>
+  </div>`;
+}
+
+/* ================= tabs + stat strip ================= */
+function renderTabs(){
+  $('#tabs').innerHTML = WEEKS.map((w,i) => {
+    const p = prog(w.days);
+    const done = p.total && p.done === p.total;
+    const now = i === NOW_WEEK;
+    const label = now ? 'This week' : (i === NOW_WEEK+1 ? 'Next week' : `Week ${w.n}`);
+    return `<button class="tab ${ui.tab===i&&!ui.page?'active':''} ${now?'now':''} ${done?'done':''}" data-tab="${i}">
+      <b>${label}</b><i>${md(w.start)} – ${md(w.end)}</i></button>`;
+  }).join('');
+  const act = $('#tabs').querySelector('.tab.active') || $('#tabs').children[NOW_WEEK];
+  if (act && act.scrollIntoView) act.scrollIntoView({ block:'nearest', inline:'center' });
+}
+function ringHTML(done,total,color){
+  const R = 26, C = 2*Math.PI*R;
+  const off = C * (1 - (total ? done/total : 1));
+  return `<svg viewBox="0 0 64 64"><circle class="bgc" cx="32" cy="32" r="${R}"/>
+    <circle class="fgc" cx="32" cy="32" r="${R}" stroke="${color}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>
+    <div class="ctr">${total ? total-done : '✓'}</div>`;
+}
+function statStrip(){
+  const day = prog([TODAY]), wk = prog(WEEKS[NOW_WEEK].days), all = prog(ALL_DAYS);
+  const dOk = day.total && day.done === day.total, wOk = wk.total && wk.done === wk.total;
+  const st = streak();
+  return `<div class="stats">
+    <div class="pod" id="podToday"><div class="ring">${ringHTML(day.done,day.total,dOk?'#4ADE80':'#8AA4FF')}</div>
+      <div><h4>Today · ${DAY_LABEL[TODAY] || fmt(TODAY)}</h4><p>${day.total?`${day.done} of ${day.total} done`:'Nothing due'}</p></div></div>
+    <div class="pod" id="podStreak"><div class="bub streak ${active('streak_shimmer')?'shimmer':''}" id="bubStreak">${st}</div>
+      <div><h4>Streak</h4><p>${st?`best ${bestStreak()} days`:'clear a day to start'}</p></div></div>
+    <div class="pod" id="podWeek"><div class="ring">${ringHTML(wk.done,wk.total,wOk?'#4ADE80':'#8AA4FF')}</div>
+      <div><h4>This week</h4><p>${wk.done} of ${wk.total} done</p></div></div>
+    <div class="pod" id="podDone"><div class="bub total" id="bubDone">${all.done}</div>
+      <div><h4>Semester</h4><p>assignments done</p></div></div>
+  </div>`;
+}
+const CONFETTI = ['#F5B93B','#4ADE80','#8AA4FF','#F06595','#22B8CF','#E5484D','#A855F7'];
+function burst(x, y, n, spread, scale){
+  const k = scale || 1;
+  for (let i=0;i<n;i++){
+    const s = document.createElement('div');
+    const ang = -Math.PI/2 + (Math.random()-.5)*spread;
+    const dist = (34 + Math.random()*62) * k;
+    const w = (4 + Math.random()*5) * k;
+    s.className = 'spark';
+    s.style.position = 'fixed';
+    s.style.left = x+'px'; s.style.top = y+'px';
+    s.style.width = w+'px'; s.style.height = (w*(Math.random()<.4?2.2:1))+'px';
+    s.style.background = CONFETTI[(Math.random()*CONFETTI.length)|0];
+    s.style.borderRadius = Math.random()<.5 ? '50%' : '1px';
+    s.style.setProperty('--dx', `${Math.cos(ang)*dist}px`);
+    s.style.setProperty('--dy', `${Math.sin(ang)*dist + 46}px`);
+    s.style.setProperty('--rot', `${(Math.random()*720-360)|0}deg`);
+    s.style.animation = `fly ${640+Math.random()*380}ms cubic-bezier(.18,.7,.4,1) forwards`;
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 1100);
+  }
+}
+/* Both of these run AFTER render() has rebuilt the panel, on the new nodes.
+   The remove/reflow/add dance restarts the CSS animation when the same
+   element is triggered twice in quick succession. */
+function popCheckbox(id){
+  const box = document.querySelector(`[data-toggle="${id}"]`); if (!box) return;
+  box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+  const row = box.closest('.item');
+  if (row){ row.classList.remove('justdone'); void row.offsetWidth; row.classList.add('justdone'); }
+}
+function pulseDay(day, fromPct){
+  document.querySelectorAll(`.gh[data-cellday="${day}"], .dayhd[data-cellday="${day}"]`)
+    .forEach(el => {
+      el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
+      /* The bar is re-rendered already sitting at its new width, so there is nothing
+         for the CSS width transition to animate. Snap it back to the old value, force
+         a reflow, then release it — that turns a static jump into a visible fill. */
+      const bar = el.querySelector('.dbar i');
+      if (bar && typeof fromPct === 'number'){
+        const to = bar.style.width;
+        bar.style.transition = 'none';
+        bar.style.width = fromPct + '%';
+        void bar.offsetWidth;
+        bar.style.transition = '';
+        bar.style.width = to;
+      }
+    });
+}
+function ripple(x, y){
+  const r = document.createElement('div');
+  r.className = 'ripple'; r.style.left = x+'px'; r.style.top = y+'px';
+  document.body.appendChild(r);
+  setTimeout(() => r.remove(), 700);
+}
+function coinSVG(size){
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}">
+    <circle cx="12" cy="12" r="11" fill="#F0B429" stroke="#8A5A0A" stroke-width="1"/>
+    <ellipse cx="9" cy="8" rx="5" ry="3" fill="#FFF3C4" opacity=".35"/>
+    <circle cx="12" cy="12" r="8.3" fill="none" stroke="#8A5A0A" stroke-width=".7" opacity=".45"/>
+    <text x="12" y="16.3" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="12.5" fill="#8A5A0A">C</text>
+  </svg>`;
+}
+function tokenSVG(size){
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}">
+    <path d="M12 2.2l2.75 5.78 6.35.8-4.65 4.42 1.24 6.3L12 16.4l-5.69 3.1 1.24-6.3-4.65-4.42 6.35-.8z"
+      fill="#F0B429" stroke="#8A5A0A" stroke-width=".8" stroke-linejoin="round"/>
+  </svg>`;
+}
+const DUCK_SVG = `<svg class="duck" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="21" cy="27" rx="13" ry="9.5" fill="#FFDE59"/>
+  <circle cx="14.5" cy="16" r="9" fill="#FFE773"/>
+  <path d="M5.5 16.5 Q1 15.5 3 19.5 Q6.5 19.8 8 17.3Z" fill="#FF9F45"/>
+  <circle cx="12.5" cy="13.5" r="1.5" fill="#2A1418"/>
+  <ellipse cx="25" cy="29" rx="6.5" ry="4.2" fill="#FFC93C"/>
+  <path d="M15 36 L12.5 39.5 M20.5 36.5 L20.5 40 M26.5 35.5 L29.5 39" stroke="#FF9F45" stroke-width="2" stroke-linecap="round" fill="none"/>
+</svg>`;
+let lastBalance = null;
+function updateCoinBadge(){
+  const el = $('#coinBadge'); if (!el) return;
+  const bal = coinBalance();
+  el.innerHTML = coinSVG(19) + `<span>${bal}</span>`;
+  if (lastBalance !== null && bal !== lastBalance){
+    el.classList.remove('gain','spend'); void el.offsetWidth;
+    el.classList.add(bal > lastBalance ? 'gain' : 'spend');
+  }
+  lastBalance = bal;
+}
+function updateClaimDot(){
+  const dot = $('#achDot'); if (!dot) return;
+  const n = claimable().length;
+  dot.hidden = n === 0;
+  dot.title = n ? `${n} achievement${n===1?'':'s'} ready to claim` : '';
+}
+function duckSpots(){
+  const sels = ['.pod h4','.tab.active b','.wkhd h2','.gh.now .dn','.dayhd.now .n',
+    '.card h3','.cls b','.shopcard h4','.ach h4','.achhead .l','.coinbadge span'];
+  return sels.flatMap(sel => [...document.querySelectorAll(sel)]);
+}
+function syncDuckVisibility(){
+  const host = $('#duckHost'); if (!host) return;
+  if (!active('duck')) { host.innerHTML = ''; return; }
+  if (!host.querySelector('.duck')) repositionDuck();
+}
+function repositionDuck(){
+  const host = $('#duckHost'); if (!host) return;
+  if (!active('duck')){ host.innerHTML = ''; return; }
+  const all = duckSpots();
+  if (!all.length){ host.innerHTML = ''; return; }
+  const inView = all.filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.top > 40 && r.top < window.innerHeight - 20; });
+  const pool = inView.length ? inView : all;   // fall back to any candidate rather than vanish
+  const el = pool[Math.floor(Math.random() * pool.length)];
+  const r = el.getBoundingClientRect();
+  const jitterX = (Math.random()*10 - 5), jitterY = (Math.random()*4 - 2);
+  host.innerHTML = DUCK_SVG;
+  const duck = host.querySelector('.duck');
+  duck.style.left = Math.max(20, r.left + Math.min(r.width, 30) * 0.35 + jitterX) + 'px';
+  duck.style.top  = Math.max(24, r.top + jitterY) + 'px';
+}
+function updateParticles(){
+  const host = $('#particleField'); if (!host) return;
+  if (active('particles')){
+    if (!host.dataset.built){
+      host.className = 'particle-field';
+      let html = '';
+      for (let i=0;i<22;i++){
+        const left = Math.random()*100;
+        const size = 2 + Math.random()*3;
+        const dur = 14 + Math.random()*14;
+        const delay = -Math.random()*dur;
+        const dx = (Math.random()*40-20).toFixed(0)+'px';
+        html += `<div class="particle" style="left:${left}%;bottom:-5%;width:${size}px;height:${size}px;
+          animation-duration:${dur}s;animation-delay:${delay}s;--dx:${dx}"></div>`;
+      }
+      host.innerHTML = html;
+      host.dataset.built = '1';
+    }
+  } else if (host.dataset.built){
+    host.innerHTML = ''; delete host.dataset.built;
+  }
+}
+function streakCelebrate(){
+  const pod = $('#podStreak'), bub = $('#bubStreak');
+  if (!pod || !bub) return;
+  bub.classList.remove('flip','glow'); void bub.offsetWidth;
+  bub.classList.add('flip','glow');
+  const h = document.createElement('div'); h.className = 'halo';
+  bub.appendChild(h); setTimeout(() => h.remove(), 1000);
+  const r = bub.getBoundingClientRect();
+  burst(r.left + r.width/2, r.top + r.height/2, 16, Math.PI*1.7);
+}
+function celebrate(sel, bub, opts){
+  const o = opts || {};
+  const pod = $(sel);
+  if (pod){
+    pod.classList.remove('cheer'); void pod.offsetWidth; pod.classList.add('cheer');
+    const r = pod.getBoundingClientRect();
+    burst(r.left + r.width/2, r.top + r.height/2, o.n || 20, Math.PI*1.5, o.scale);
+  }
+  if (bub){ const b = $(bub); if (b){ b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } }
+}
+
+/* ================= pages ================= */
+function statsPage(){
+  const items = allItems();
+  const byClass = CLASSES.map(c => {
+    const l = items.filter(a => a.c === c.id);
+    return { c, total:l.length, done:l.filter(a=>isDone(a.id)).length };
+  }).filter(b => b.total);
+  const byType = Object.keys(TYPES).map(t => {
+    const l = items.filter(a => a.t === t);
+    return { t, total:l.length, done:l.filter(a=>isDone(a.id)).length };
+  }).filter(x => x.total).sort((a,b)=>b.total-a.total);
+  const byDay = DAY_NAMES.map((n,i) => ({ n, total: WEEKS.reduce((s,w)=>s+itemsOn(w.days[i]).length,0) }));
+  const heavy = [...byDay].sort((a,b)=>b.total-a.total)[0];
+  const busiest = ALL_DAYS.map(d => ({d, n:itemsOn(d).length})).sort((a,b)=>b.n-a.n)[0];
+  const all = prog(ALL_DAYS);
+  const clear = ALL_DAYS.filter(d => dayStatus(d)==='full').length;
+  const maxW = Math.max(...WEEKS.map(w => prog(w.days).total), 1);
+
+  const perfectWeeks = WEEKS.filter(w => { const p = prog(w.days); return p.total && p.done === p.total; }).length;
+
+  const lastDay = ALL_DAYS[ALL_DAYS.length-1];
+  const daysLeft = Math.max(0, Math.round((D(lastDay) - D(TODAY)) / 86400000));
+
+  const nextExam = items
+    .filter(a => a.t === 'exam' && a.d >= TODAY && !isDone(a.id))
+    .sort((a,b) => a.d < b.d ? -1 : 1)[0];
+  const nextExamDays = nextExam ? Math.round((D(nextExam.d) - D(TODAY)) / 86400000) : null;
+
+  const trackedDays = ALL_DAYS.filter(d => !BREAKS[d]).length;
+  const avgPerDay = (all.total / Math.max(trackedDays,1)).toFixed(1);
+
+  const bestDay = ALL_DAYS.map(d => ({ d, n: itemsOn(d).filter(a=>isDone(a.id)).length }))
+    .sort((a,b) => b.n - a.n)[0];
+
+  const MONTHS = [...new Set(ALL_DAYS.map(d => D(d).getMonth()))].map(m => [MON[m], m]);
+  const byMonth = MONTHS.map(([label, m]) => {
+    const days = ALL_DAYS.filter(d => D(d).getMonth() === m);
+    const p = prog(days);
+    return { label, ...p };
+  }).filter(b => b.total);
+
+  return `<button class="back" data-back>← Back to weeks</button>
+  <div class="page"><h1>Stats</h1>
+  <div class="cards">
+    <div class="card"><h3>Completed</h3><div class="big">${all.done}</div>
+      <div class="note">of ${all.total} · ${Math.round(all.done/Math.max(all.total,1)*100)}%</div></div>
+    <div class="card"><h3>Current streak</h3><div class="big">${streak()}</div>
+      <div class="note">longest ${bestStreak()} days</div></div>
+    <div class="card"><h3>Days fully cleared</h3><div class="big">${clear}</div>
+      <div class="note">nothing left over</div></div>
+    <div class="card"><h3>Heaviest weekday</h3><div class="big">${heavy.n}</div>
+      <div class="note">${heavy.total} items all term</div></div>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>Perfect weeks</h3><div class="big">${perfectWeeks}<span style="font-size:15px;color:var(--faint)"> / ${WEEK_COUNT}</span></div>
+      <div class="note">fully cleared start to finish</div></div>
+    <div class="card"><h3>Days left in semester</h3><div class="big">${daysLeft}</div>
+      <div class="note">through ${fmt(lastDay)}</div></div>
+    <div class="card"><h3>Next exam</h3><div class="big" style="font-size:${nextExam?22:27}px">${nextExam ? esc(clsOf(nextExam.c).name) : '—'}</div>
+      <div class="note">${nextExam ? `${nextExamDays===0?'today':nextExamDays===1?'tomorrow':`in ${nextExamDays} days`} · ${fmt(nextExam.d)}` : 'none scheduled'}</div></div>
+    <div class="card"><h3>Avg per day</h3><div class="big">${avgPerDay}</div>
+      <div class="note">across ${trackedDays} class days</div></div>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>By class</h3><div class="bars">
+      ${byClass.map(b=>`<div class="bar"><span>${esc(b.c.name)}</span>
+        <div class="track"><div class="fill" style="--c:${b.c.color};width:${b.done/b.total*100}%"></div></div>
+        <span class="v">${b.done}/${b.total}</span></div>`).join('')}</div></div>
+    <div class="card"><h3>By type</h3><div class="bars">
+      ${byType.map(b=>`<div class="bar"><span>${esc(TYPES[b.t].label)}</span>
+        <div class="track"><div class="fill" style="--c:${TYPES[b.t].fg};width:${b.done/b.total*100}%"></div></div>
+        <span class="v">${b.done}/${b.total}</span></div>`).join('')}</div></div>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>Workload by week</h3>
+      <div class="cols">${WEEKS.map((w,i)=>{const n=prog(w.days).total;
+        return `<div class="${i===NOW_WEEK?'cur':(i<NOW_WEEK?'past':'')}" style="height:${Math.max(2,n/maxW*100)}%" title="Week ${w.n}: ${n}"></div>`;}).join('')}</div>
+      <div class="colslbl">${WEEKS.map(w=>`<div>${w.n}</div>`).join('')}</div>
+      <div class="note" style="margin-top:8px">Busiest single day: ${fmt(busiest.d)}, ${busiest.n} things due.</div></div>
+    <div class="card"><h3>By month</h3><div class="bars">
+      ${byMonth.map(b=>`<div class="bar"><span>${b.label}</span>
+        <div class="track"><div class="fill" style="--c:#8AA4FF;width:${b.total?b.done/b.total*100:0}%"></div></div>
+        <span class="v">${b.done}/${b.total}</span></div>`).join('')}</div>
+      <div class="note" style="margin-top:8px">Best single day so far: ${fmt(bestDay.d)}, ${bestDay.n} completed.</div></div>
+  </div></div>`;
+}
+function shopCard(item, bal){
+  const isOwned = owns(item.id);
+  const canAfford = bal >= item.price;
+  const swatch = item.cat === 'accent' ? `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${item.hue};margin-right:6px;vertical-align:1px"></span>` : '';
+  const bottom = isOwned
+    ? `<div class="row"><span class="shopprice">${coinSVG(15)}${item.price}</span><span class="ownedtag">Owned</span></div>`
+    : `<div class="row"><span class="shopprice">${coinSVG(15)}${item.price}</span>
+        <button class="buybtn" data-buy="${item.id}" ${canAfford?'':'disabled'}>Buy</button></div>`;
+  return `<div class="shopcard ${isOwned?'owned':''}"><h4>${swatch}${esc(item.name)}</h4><p>${esc(item.desc)}</p>${bottom}</div>`;
+}
+function achievementsPage(){
+  const tokens = tokensEarned();
+  const ready = claimable();
+  const readyCoins = ready.reduce((s,a) => s + rewardOf(a), 0);
+  const groups = [
+    ['Milestones', ACHIEVEMENTS.filter(a => a.cat === 'milestone')],
+    ['Streaks', ACHIEVEMENTS.filter(a => a.cat === 'streak')],
+    ['By class', ACHIEVEMENTS.filter(a => a.cat === 'class')],
+    ['By type', ACHIEVEMENTS.filter(a => a.cat === 'type')],
+    ['Coins', ACHIEVEMENTS.filter(a => a.cat === 'coins')],
+    ['Shop', ACHIEVEMENTS.filter(a => a.cat === 'shop')]
+  ];
+
+  const banner = ready.length ? `<div class="claimbar">
+      <div class="cb-l">${coinSVG(26)}
+        <div><div class="n">${ready.length} ready to claim</div>
+        <div class="l">worth ${readyCoins} coin${readyCoins===1?'':'s'} altogether</div></div></div>
+      <button class="btn" data-claim-all>Claim all</button>
+    </div>` : '';
+
+  return `<button class="back" data-back>← Back to weeks</button>
+  <div class="page">
+    <h1 style="margin-bottom:14px">Achievements</h1>
+    <div class="achhead">${tokenSVG(36)}
+      <div><div class="n">${tokens}<span style="font-size:15px;color:var(--faint)"> / ${ACHIEVEMENTS.length}</span></div>
+      <div class="l">claimed</div></div></div>
+    ${banner}
+    ${groups.map(([label, list]) => {
+      const n = list.filter(a => isMet(a) && !isClaimed(a)).length;
+      return `<div class="achsec"><h2>${label}${n?`<span class="secdot">${n}</span>`:''}</h2><div class="achgrid">
+      ${list.map(a => {
+        const met = isMet(a), got = isClaimed(a);
+        const cls = got ? 'ach done' : met ? 'ach ready' : 'ach';
+        const icon = got ? tokenSVG(15) : met ? '!' : '?';
+        const foot = got
+          ? `<div class="achfoot claimed">Claimed · +${rewardOf(a)}</div>`
+          : met
+            ? `<button class="claimbtn" data-claim="${esc(a.id)}">Claim ${coinSVG(13)} ${rewardOf(a)}</button>`
+            : `<div class="achfoot">${coinSVG(12)} ${rewardOf(a)}</div>`;
+        return `<div class="${cls}"><div class="icon">${icon}</div>
+          <div style="flex:1"><h4>${esc(a.name)}</h4><p>${esc(a.desc)}</p>${foot}</div></div>`;
+      }).join('')}
+    </div></div>`;}).join('')}
+  </div>`;
+}
+function shopPage(){
+  const bal = coinBalance();
+  const byCat = c => SHOP_ITEMS.filter(i => i.cat === c).sort((a,b) => a.price - b.price);
+  const sections = [
+    ['Animations', byCat('animation'), 'These used to just run on their own — unlock them cheapest first, in the order they used to fire.'],
+    ['Accent colors', byCat('accent'), 'Rose and teal are the common tier. Violet and coral are rarer, and cost more.'],
+    ['Effects', byCat('style'), 'Extras for making the tracker feel like yours.'],
+    ['Companion', byCat('companion'), 'The big one.']
+  ];
+  return `<button class="back" data-back>← Back to weeks</button>
+  <div class="page shopwrap">
+    <h1 style="margin-bottom:0">Shop</h1>
+    <div class="shopbal">${coinSVG(38)}<div><div class="n">${bal}</div><div class="l">coins available</div></div></div>
+    ${sections.map(([label, items, sub]) => items.length ? `<div class="shopsec">
+      <h2>${label}</h2><p class="sub">${sub}</p>
+      <div class="shopgrid2">${items.map(i => shopCard(i, bal)).join('')}</div>
+    </div>` : '').join('')}
+  </div>`;
+}
+
+/* ================= render ================= */
+function render(){
+  $('#tagline').textContent = ui.page ? '' : `week ${WEEKS[ui.tab].n} of ${WEEK_COUNT}`;
+  document.querySelectorAll('.links button').forEach(b => {
+    if (b.hasAttribute('data-home')) b.classList.toggle('on', !ui.page && ui.tab === NOW_WEEK);
+    else b.classList.toggle('on', b.dataset.page === ui.page);
+  });
+  updateCoinBadge();
+  updateClaimDot();
+  updateParticles();
+  syncDuckVisibility();
+  document.body.classList.remove('accent-rose','accent-teal','accent-violet','accent-coral');
+  const accentClass = { rose:'theme_rose', teal:'theme_teal', violet:'theme_violet', coral:'theme_coral' };
+  const acc = state.shop.accent;
+  if (acc && acc !== 'default' && owns(accentClass[acc])) document.body.classList.add('accent-'+acc);
+  renderTabs();
+  $('#tabs').style.display = ui.page ? 'none' : 'flex';
+  $('#panel').style.borderRadius = ui.page ? '14px' : '0 14px 14px 14px';
+
+  $('#strip').innerHTML = ui.page ? '' : statStrip();
+
+  if (ui.page === 'stats')        { $('#panel').innerHTML = statsPage();        return; }
+  if (ui.page === 'achievements') { $('#panel').innerHTML = achievementsPage(); return; }
+  if (ui.page === 'shop')         { $('#panel').innerHTML = shopPage();         return; }
+
+  const wi = ui.tab;
+  let body;
+  if (wi === NOW_WEEK)
+    body = weekBlock(wi,'This week') + (wi+1 < WEEKS.length ? weekBlock(wi+1,'Next week') : '');
+  else
+    body = weekBlock(wi, wi < NOW_WEEK ? `Week ${WEEKS[wi].n} · past` : `Week ${WEEKS[wi].n} · upcoming`);
+  $('#panel').innerHTML = body;
+}
+
+/* ================= modals ================= */
+const closeModal = () => { $('#overlay').innerHTML = ''; };
+function modal(html){
+  $('#overlay').innerHTML = `<div class="scrim" data-scrim><div class="modal">${html}</div></div>`;
+  const f = $('#overlay').querySelector('input,select'); if (f) f.focus();
+}
+function addModal(cls,date){
+  /* Adding into the Other row is almost always a miscellaneous task, so start
+     the Type dropdown on "Other" too instead of always landing on "Reading" —
+     otherwise every Other add needs an extra dropdown change to fix the type. */
+  const defaultType = cls === 'other' ? 'task' : Object.keys(TYPES)[0];
+  modal(`<h3>Add assignment</h3>
+    <div class="f"><label>What is it</label><input id="mx" placeholder="e.g. Problem set 3" autocomplete="off"></div>
+    <div class="f"><label>Row</label><select id="mc">${CLASSES.map(c=>`<option value="${c.id}" ${c.id===cls?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+    <div class="f"><label>Day</label><select id="md">${ALL_DAYS.map(d=>`<option value="${d}" ${d===date?'selected':''}>${DAY_LABEL[d]}${BREAKS[d]?' · '+BREAKS[d]:''}</option>`).join('')}</select></div>
+    <div class="f"><label>Type</label><select id="mt">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===defaultType?'selected':''}>${esc(v.label)}</option>`).join('')}</select></div>
+    <div class="f"><label>Link (optional)</label><input id="mu" placeholder="https://..." autocomplete="off"></div>
+    <div class="hint">With a link, the assignment text becomes clickable.</div>
+    <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Cancel</button><button class="btn" data-save-add>Add</button></div>`);
+}
+function editModal(id){
+  const a = allItems().find(x => x.id === id); if (!a) return;
+  const cur = a.d;
+  const wd = weekdayKeyOf(a.d);
+  const repeatNote = a.tpl
+    ? `Repeats every ${WEEKDAY_FULL[wd]}`
+    : `Turn on to repeat every ${WEEKDAY_FULL[wd]}`;
+  modal(`<h3>Edit</h3>
+    <div class="f"><label>What is it</label><input id="mx" value="${esc(a.x)}" autocomplete="off"></div>
+    <div class="f"><label>Link</label><input id="mu" value="${esc(state.links[id]||'')}" placeholder="https://..." autocomplete="off"></div>
+    <div class="f"><label>Class row</label><select id="mrc">${CLASSES.map(c=>`<option value="${c.id}" ${c.id===a.c?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+    <div class="f"><label>Type</label><select id="mrt">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===a.t?'selected':''}>${esc(v.label)}</option>`).join('')}</select></div>
+    <div class="hint">Changing either one keeps the assignment's checkmark and its place in your streak.</div>
+    <div class="f"><label>Move to</label><select id="mmove">${ALL_DAYS.map(d=>`<option value="${d}" ${d===cur?'selected':''}>${DAY_LABEL[d]}${BREAKS[d]?' · '+BREAKS[d]:''}</option>`).join('')}</select></div>
+    <div class="f repeatrow">
+      <div><label style="margin:0 0 2px">Repeats weekly</label><div class="hint" style="margin:0">${repeatNote}</div></div>
+      <button type="button" class="switch ${a.tpl?'on':''}" data-repeat-toggle="${esc(id)}" role="switch" aria-checked="${a.tpl?'true':'false'}"><span class="knob"></span></button>
+    </div>
+    <div class="mrow"><button class="btn del" data-remove="${esc(id)}">Delete</button>
+      <button class="btn sec" data-close>Cancel</button><button class="btn" data-save-edit="${esc(id)}">Save</button></div>`);
+}
+function syllabusModal(cid){
+  modal(`<h3>Syllabus link — ${esc(clsOf(cid).name)}</h3>
+    <div class="f"><label>URL</label><input id="mu" value="${esc(state.syllabi[cid]||'')}" placeholder="https://..." autocomplete="off"></div>
+    <div class="hint">Put the PDF somewhere online and paste the share link.</div>
+    <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Cancel</button><button class="btn" data-save-syl="${cid}">Save</button></div>`);
+}
+
+function settingsModal(){
+  const accentOptions = SHOP_ITEMS.filter(i => i.cat === 'accent' && owns(i.id));
+  const animOptions   = SHOP_ITEMS.filter(i => i.cat === 'animation' && owns(i.id));
+  const styleOptions  = SHOP_ITEMS.filter(i => (i.cat === 'style' || i.cat === 'companion') && owns(i.id));
+
+  const accentHTML = accentOptions.length ? `<div class="setswatches">
+      <button class="setswatch ${state.shop.accent==='default'?'active':''}" data-set-accent="default" style="background:#3C414D" title="Default">✕</button>
+      ${accentOptions.map(i => { const key = i.id.replace('theme_','');
+        return `<button class="setswatch ${state.shop.accent===key?'active':''}" data-set-accent="${key}" style="background:${i.hue}" title="${esc(i.name)}"></button>`; }).join('')}
+    </div>` : `<div class="setempty">Buy an accent color in the Shop to unlock this.</div>`;
+
+  const toggleRow = item => `<div class="setrow"><span class="l">${esc(item.name)}</span>
+    <button type="button" class="switch ${active(item.id)?'on':''}" data-set-active="${item.id}"
+      role="switch" aria-checked="${active(item.id)?'true':'false'}"><span class="knob"></span></button></div>`;
+
+  modal(`<h3>Settings</h3>
+    <div class="setsec"><h4>Accent color</h4>${accentHTML}</div>
+    <div class="setsec"><h4>Animations</h4>${animOptions.length ? animOptions.map(toggleRow).join('') : '<div class="setempty">Unlock animations in the Shop to control them here.</div>'}</div>
+    <div class="setsec"><h4>Effects</h4>${styleOptions.length ? styleOptions.map(toggleRow).join('') : '<div class="setempty">Unlock effects in the Shop to control them here.</div>'}</div>
+    <div class="setsec"><h4>Saving</h4>
+      <div class="setempty">Changes save to your private database and follow you to any device where you sign in. Download a backup now and then too.</div>
+      <div class="backuprow">
+        <button type="button" class="btn sec" data-backup>Download backup</button>
+        <button type="button" class="btn sec" data-restore>Restore backup</button>
+        <button type="button" class="btn sec" data-signout>Sign out</button>
+        ${RESTORE_INPUT}
+      </div>
+    </div>
+    <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Done</button></div>`);
+}
+/* ================= events ================= */
+document.addEventListener('click', e => {
+  const T = s => e.target.closest(s);
+  let el;
+
+  if ((el = T('[data-page]'))) { ui.page = ui.page === el.dataset.page ? null : el.dataset.page; render(); window.scrollTo({top:0}); setTimeout(repositionDuck, 60); return; }
+  if (T('[data-back]'))       { ui.page = null; render(); setTimeout(repositionDuck, 60); return; }
+  if (T('[data-home]'))       { ui.page = null; ui.tab = NOW_WEEK; render(); window.scrollTo({top:0}); setTimeout(repositionDuck, 60); return; }
+  if ((el = T('[data-tab]')))  { ui.tab = +el.dataset.tab; ui.page = null; render(); setTimeout(repositionDuck, 60); return; }
+  if ((el = T('[data-add]')))  { const [c,d] = el.dataset.add.split('|'); addModal(c,d); return; }
+  if ((el = T('[data-syl]')))  { e.preventDefault(); syllabusModal(el.dataset.syl); return; }
+  if (T('[data-close]') || e.target.matches('[data-scrim]')) { closeModal(); return; }
+
+  if ((el = T('[data-toggle]'))){
+    const id = el.dataset.toggle;
+    const item = allItems().find(a => a.id === id);
+    const day = item ? item.d : null;
+    const dayBefore = day ? dayStatus(day) : null;
+    const wkBefore = prog(WEEKS[NOW_WEEK].days);
+    const stBefore = streak();
+    const dayPctBefore = (() => {
+      if (!day) return 0;
+      const p = prog([day]);
+      return p.total ? Math.round(p.done / p.total * 100) : 0;
+    })();
+    const turningOn = !state.done[id];
+    const r = el.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;
+
+    state.done[id] ? delete state.done[id] : state.done[id] = 1;
+    if (turningOn && active('anim_pop')) ripple(cx, cy);   /* body-level, survives render */
+    save();
+
+    const dayAfter = day ? dayStatus(day) : null;
+    const dayJustCleared = turningOn && dayBefore !== 'full' && dayAfter === 'full';
+
+    render();
+
+    /* render() replaces #panel wholesale, so the checkbox we just clicked no longer
+       exists. Anything class-based has to be re-applied to the fresh node afterwards
+       — adding it beforehand meant the class was discarded a frame later and the
+       animation never ran at all. */
+    if (turningOn && active('anim_pop')) popCheckbox(id);
+    if (turningOn && day && active('anim_day')) pulseDay(day, dayPctBefore);
+
+    if (!turningOn || !dayJustCleared) return;
+
+    /* ---- staged sequence: day sweep -> today pod -> streak -> week ----
+       the assignment pop and day pulse already fired above; only the
+       whole-day-and-beyond flourishes are staged from here. */
+    setTimeout(() => {                                           // 420ms — green highlight
+      if (active('anim_sweep')){
+        document.querySelectorAll(`[data-cellday="${day}"]`).forEach(c => {
+          c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+        });
+      }
+      toast(day === TODAY ? 'Day cleared' : `${fmt(day)} cleared`);
+    }, 420);
+    if (day === TODAY && active('anim_today')){
+      setTimeout(() => celebrate('#podToday','#bubStreak', { scale:1.35 }), 680);   // 680ms — today pod
+    }
+    setTimeout(() => {                                             // 940ms — streak
+      const stNow = streak();
+      if (stNow !== stBefore){
+        if (active('anim_streak')) streakCelebrate();
+        if (stNow > 1) toast(`${stNow} day streak`);
+      }
+    }, 940);
+    setTimeout(() => {                                             // 1200ms — week
+      const wkAfter = prog(WEEKS[NOW_WEEK].days);
+      if (wkAfter.total && wkAfter.done === wkAfter.total && wkBefore.done !== wkBefore.total){
+        if (active('anim_week')) celebrate('#podWeek','#bubDone', { scale:1.5, n:30 });
+        toast('Whole week done');
+      }
+    }, 1200);
+    return;
+  }
+  if ((el = T('[data-open]')) && !T('.box') && !T('a')){
+    editModal(el.dataset.open); return;
+  }
+  if (T('[data-save-add]')){
+    const x = $('#mx').value.trim(); if (!x) { $('#mx').focus(); return; }
+    const a = { c:$('#mc').value, d:$('#md').value, t:$('#mt').value, x, custom:true };
+    a.id = 'c|' + makeId(a) + '|' + Date.now().toString(36);
+    const u = $('#mu').value.trim(); if (u) state.links[a.id] = u;
+    state.custom.push(a); save(); closeModal(); render(); return;
+  }
+  if ((el = T('[data-save-edit]'))){
+    const id = el.dataset.saveEdit, x = $('#mx').value.trim(), u = $('#mu').value.trim();
+    const moveTo = $('#mmove') ? $('#mmove').value : null;
+    const newC = $('#mrc') ? $('#mrc').value : null;
+    const newT = $('#mrt') ? $('#mrt').value : null;
+    const a = allItems().find(y => y.id === id);
+
+    /* Fold the picked row/type into an override entry, or clear it when the
+       selections are back to what the underlying item already says. */
+    const applyRecat = (targetId, baseC, baseT) => {
+      const rc = {};
+      if (newC && newC !== baseC) rc.c = newC;
+      if (newT && newT !== baseT) rc.t = newT;
+      if (Object.keys(rc).length) state.recat[targetId] = rc;
+      else delete state.recat[targetId];
+    };
+
+    if (a && x && x !== a.x){
+      if (a.custom){
+        a.x = x;
+        if (newC) a.c = newC;          // custom rows are ours to edit directly
+        if (newT) a.t = newT;
+        delete state.recat[id];
+      } else {
+        state.removed[id] = 1;
+        const n = { c:newC || a.c, d:a.d, t:newT || a.t, x, custom:true };
+        n.id = 'c|' + makeId(n) + '|' + Date.now().toString(36);
+        state.custom.push(n);
+        if (u) state.links[n.id] = u;
+        if (moveTo && moveTo !== n.d) state.moved[n.id] = moveTo;
+        if (state.done[id]) { state.done[n.id] = 1; delete state.done[id]; }
+        delete state.recat[id];
+        save(); closeModal(); render(); return;
+      }
+    } else if (a){
+      if (a.custom){
+        if (newC) a.c = newC;
+        if (newT) a.t = newT;
+        delete state.recat[id];
+      } else {
+        const src = [...BASE, ...templateItems()].find(y => y.id === id) || a;
+        applyRecat(id, src.c, src.t);
+      }
+    }
+
+    u ? state.links[id] = u : delete state.links[id];
+    if (a && moveTo){
+      if (moveTo !== a.d) state.moved[id] = moveTo;
+      else delete state.moved[id];
+    }
+    save(); closeModal(); render(); return;
+  }
+  if (T('[data-settings]')){ settingsModal(); return; }
+  if ((el = T('[data-claim]'))){
+    const a = ACHIEVEMENTS.find(x => x.id === el.dataset.claim);
+    if (a && isMet(a) && !isClaimed(a)){
+      state.claimed[a.id] = 1;
+      save(); render();
+      const r = el.getBoundingClientRect();
+      if (active('anim_today')) burst(r.left + r.width/2, r.top + r.height/2, 14, Math.PI*1.6);
+      toast(`${a.name} — +${rewardOf(a)} coins`);
+    }
+    return;
+  }
+  if (T('[data-claim-all]')){
+    const ready = claimable();
+    if (!ready.length) return;
+    const total = ready.reduce((s,a) => s + rewardOf(a), 0);
+    ready.forEach(a => state.claimed[a.id] = 1);
+    save(); render();
+    const badge = $('#coinBadge');
+    if (badge && active('anim_today')){
+      const r = badge.getBoundingClientRect();
+      burst(r.left + r.width/2, r.bottom, 26, Math.PI*1.6);
+    }
+    toast(`Claimed ${ready.length} — +${total} coins`);
+    return;
+  }
+  if ((el = T('[data-buy]'))){
+    const item = SHOP_ITEMS.find(i => i.id === el.dataset.buy);
+    if (item && !owns(item.id) && coinBalance() >= item.price){
+      state.shop.owned.push(item.id);
+      if (item.cat === 'accent') state.shop.accent = item.id.replace('theme_','');
+      save(); render();
+      toast(`Unlocked ${item.name}`);
+    }
+    return;
+  }
+  if ((el = T('[data-set-accent]'))){
+    state.shop.accent = el.dataset.setAccent;
+    save(); render();
+    if (T('.modal')) settingsModal();
+    return;
+  }
+  if (T('[data-retry]'))   { retry(); return; }
+  if (T('[data-signout]')) { signOut(); return; }
+  if (T('[data-backup]'))  { downloadBackup(); return; }
+  if (T('[data-restore]')) { $('#restoreFile').click(); return; }
+  if ((el = T('[data-set-active]'))){
+    const id = el.dataset.setActive;
+    state.shop.active[id] = active(id) ? false : true;
+    save(); render();
+    if (T('.modal')) settingsModal();
+    return;
+  }
+  if ((el = T('[data-repeat-toggle]'))){
+    const id = el.dataset.repeatToggle;
+    const a = allItems().find(x => x.id === id); if (!a) { closeModal(); return; }
+
+    if (a.tpl){
+      /* turning OFF: stop the series, keep today's occurrence as a one-off */
+      const [, cls, wd, kStr] = a.id.split('|');
+      const k = parseInt(kStr, 10);
+      const n = { c:a.c, d:a.d, t:a.t, x:a.x, custom:true };
+      n.id = 'c|' + makeId(n) + '|' + Date.now().toString(36);
+      if (state.done[id]) state.done[n.id] = 1;
+      if (state.links[id]) state.links[n.id] = state.links[id];
+      state.custom.push(n);
+      if (state.template[cls] && state.template[cls][wd]){
+        state.template[cls][wd].splice(k, 1);
+        if (!state.template[cls][wd].length) delete state.template[cls][wd];
+        if (!Object.keys(state.template[cls]).length) delete state.template[cls];
+      }
+      toast('Stopped repeating — kept this one');
+    } else {
+      /* turning ON: fold this item into the weekly template */
+      const wd = weekdayKeyOf(a.d);
+      state.template[a.c] = state.template[a.c] || {};
+      const arr = state.template[a.c][wd] = state.template[a.c][wd] || [];
+      const k = arr.length;
+      arr.push({ x:a.x, t:a.t });
+      const newId = `tpl|${a.c}|${wd}|${k}|${a.d}`;
+      if (a.custom) state.custom = state.custom.filter(it => it.id !== id);
+      else state.removed[id] = 1;
+      if (state.done[id]) { state.done[newId] = 1; delete state.done[id]; }
+      if (state.links[id]) { state.links[newId] = state.links[id]; delete state.links[id]; }
+      toast(`Now repeats every ${WEEKDAY_FULL[wd]}`);
+    }
+    save(); closeModal(); render(); return;
+  }
+  if ((el = T('[data-remove]'))){
+    const id = el.dataset.remove;
+    state.removed[id] = 1; delete state.done[id]; delete state.links[id];
+    delete state.recat[id]; delete state.moved[id];
+    state.custom = state.custom.filter(a => a.id !== id);
+    save(); closeModal(); render(); return;
+  }
+  if ((el = T('[data-save-syl]'))){
+    const u = $('#mu').value.trim();
+    u ? state.syllabi[el.dataset.saveSyl] = u : delete state.syllabi[el.dataset.saveSyl];
+    save(); closeModal(); render(); return;
+  }
+});
+document.addEventListener('submit', e => { if (e.target.id === 'signIn') { e.preventDefault(); signIn(e.target); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); } });
+document.addEventListener('change', e => {
+  if (e.target.id === 'restoreFile' && e.target.files[0]){ restoreBackup(e.target.files[0]); e.target.value = ''; return; }
+  /* Only wired for the Add modal's Row selector — switching to Other mid-fill
+     should update Type the same way opening the modal from Other already does. */
+  if (e.target && e.target.id === 'mc' && document.querySelector('[data-save-add]')){
+    const mt = document.getElementById('mt');
+    if (mt) mt.value = e.target.value === 'other' ? 'task' : mt.value;
+  }
+});
+
+/* ================= drag an assignment to another day ================= */
+(function(){
+  let src = null, ghost = null, startX = 0, startY = 0, live = false, target = null;
+  let tabHover = null, tabTimer = null;
+
+  const dayUnder = (x,y) => {
+    const el = document.elementFromPoint(x,y);
+    return el ? el.closest('[data-cellday]') : null;
+  };
+  const clearTarget = () => {
+    if (target) target.classList.remove('drop');
+    target = null;
+  };
+  const clearTabHover = () => {
+    clearTimeout(tabTimer); tabTimer = null;
+    if (tabHover) tabHover.classList.remove('drophover');
+    tabHover = null;
+  };
+
+  document.addEventListener('pointerdown', e => {
+    if (e.button != null && e.button !== 0) return;
+    if (e.target.closest('.box, .ed, a')) return;
+    const item = e.target.closest('.item');
+    if (!item) return;
+    const box = item.querySelector('[data-toggle]');
+    if (!box) return;
+    src = { id: box.dataset.toggle, node: item };
+    startX = e.clientX; startY = e.clientY; live = false;
+  });
+
+  document.addEventListener('pointermove', e => {
+    if (!src) return;
+    if (!live){
+      if (Math.abs(e.clientX-startX) < 7 && Math.abs(e.clientY-startY) < 7) return;
+      live = true;
+      const r = src.node.getBoundingClientRect();
+      ghost = src.node.cloneNode(true);
+      ghost.className = src.node.className + ' ghost';
+      ghost.style.width = r.width + 'px';
+      document.body.appendChild(ghost);
+      src.node.classList.add('lifting');
+      document.body.style.userSelect = 'none';
+    }
+    e.preventDefault();
+    ghost.style.left = e.clientX + 'px';
+    ghost.style.top  = e.clientY + 'px';
+
+    /* A day from a different week isn't in the DOM at all while some other week's
+       tab is active, so a straight drag-and-drop can only ever reach the seven
+       days on screen right now — everything else silently fails to find a drop
+       target and the item snaps back with nothing explaining why. Hovering the
+       tab bar for a moment switches the visible week, the same way a file
+       manager opens a folder you hover a drag over, so the far day becomes a
+       real target without forcing a separate manual move. */
+    const overTab = document.elementFromPoint(e.clientX, e.clientY);
+    const tabBtn = overTab ? overTab.closest('#tabs .tab') : null;
+    if (tabBtn !== tabHover){
+      clearTabHover();
+      if (tabBtn){
+        tabHover = tabBtn;
+        tabHover.classList.add('drophover');
+        const idx = Number(tabBtn.dataset.tab);
+        tabTimer = setTimeout(() => {
+          if (idx !== ui.tab || ui.page){
+            clearTarget();                 // the old day node is about to be destroyed
+            ui.tab = idx; ui.page = null;
+            render();
+          }
+        }, 420);
+      }
+    }
+    if (tabBtn) return;   // hovering the tab bar itself is never a drop target
+
+    const t = dayUnder(e.clientX, e.clientY);
+    if (t !== target){ clearTarget(); target = t; if (target) target.classList.add('drop'); }
+  }, { passive:false });
+
+  const finish = () => {
+    if (src && live && target){
+      const to = target.dataset.cellday;
+      const item = allItems().find(a => a.id === src.id);
+      if (item && item.d !== to){
+        if (item.custom){
+          const c = state.custom.find(a => a.id === src.id);
+          if (c) c.d = to; else state.moved[src.id] = to;
+        } else state.moved[src.id] = to;
+        save();
+        clearTarget(); clearTabHover();
+        cleanup();
+        render();
+        toast(`Moved to ${DAY_LABEL[to] || fmt(to)}`);
+        return;
+      }
+    }
+    clearTarget(); clearTabHover(); cleanup();
+  };
+  function cleanup(){
+    if (ghost) ghost.remove();
+    if (src && src.node) src.node.classList.remove('lifting');
+    document.body.style.userSelect = '';
+    src = null; ghost = null; live = false;
+  }
+  document.addEventListener('pointerup', finish);
+  document.addEventListener('pointercancel', () => { clearTarget(); clearTabHover(); cleanup(); });
+})();
+
+/* ================= boot ================= */
+start();
+
+</script>
+</body>
+</html>
