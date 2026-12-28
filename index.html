@@ -296,14 +296,6 @@ a{color:inherit}
 .coinbadge.spend{animation:coinspend .4s ease}
 @keyframes coinspend{0%{transform:scale(1)}40%{transform:scale(.9)}100%{transform:scale(1)}}
 
-/* ---------- accent theme overrides ---------- */
-body.accent-rose{--accent:#F0729E}
-body.accent-teal{--accent:#3FD1C6}
-body.accent-violet{--accent:#B98CF0}
-body.accent-coral{--accent:#FF8F6B}
-body.accent-sky{--accent:#67C7F2}
-body.accent-gold{--accent:#F5C84B}
-
 /* ---------- floating particles ---------- */
 .particle-field{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 .particle{position:absolute;border-radius:50%;background:radial-gradient(circle,#F5C863,rgba(245,200,99,0));
@@ -544,13 +536,13 @@ const SHOP_ITEMS = [
     desc:'The streak coin flips end over end and glows gold whenever your streak grows.' },
   { id:'anim_week',      name:'Week Burst',       price:72, cat:'animation',
     desc:'The big one — a full confetti burst on the week ring when the whole week is cleared.' },
-  { id:'theme_rose',     name:'Rose Accent',      price:22, cat:'accent', tier:1, hue:'#F0729E',
+  { id:'theme_rose',     name:'Rose Accent',      price:22, cat:'accent', hue:'#F0729E',
     desc:'Swap the interface accent color from blue to rose.' },
-  { id:'theme_teal',     name:'Teal Accent',      price:22, cat:'accent', tier:1, hue:'#3FD1C6',
+  { id:'theme_teal',     name:'Teal Accent',      price:22, cat:'accent', hue:'#3FD1C6',
     desc:'Swap the interface accent color from blue to teal.' },
-  { id:'theme_violet',   name:'Violet Accent',    price:45, cat:'accent', tier:2, hue:'#B98CF0',
+  { id:'theme_violet',   name:'Violet Accent',    price:45, cat:'accent', hue:'#B98CF0',
     desc:'A richer, rarer accent color — deep violet.' },
-  { id:'theme_coral',    name:'Coral Accent',     price:45, cat:'accent', tier:2, hue:'#FF8F6B',
+  { id:'theme_coral',    name:'Coral Accent',     price:45, cat:'accent', hue:'#FF8F6B',
     desc:'A richer, rarer accent color — warm coral.' },
   { id:'streak_shimmer', name:'Streak Shimmer',   price:45, cat:'style',
     desc:'The streak coin gets a slow, shimmering gold gradient instead of a flat fill.' },
@@ -1144,14 +1136,20 @@ async function uploadPdf(id, file){
   showPdf(id, problem); render();
 }
 async function viewPdf(id){
-  const c = CLASSES.find(x => x.id === id);
-  if (!c || !c.pdf) { toast(GONE); return; }
+  const now = () => CLASSES.find(x => x.id === id), path = () => ((now() || {}).pdf || {}).path;
+  const was = path(), link = () => files().createSignedUrl(path(), 60), missing = r => r.error && /object not found/i.test(r.error.message);
+  if (!was) { toast(GONE); return; }
   const tab = window.open('', '_blank');                // phones block a tab that opens late
-  const { data, error } = await files().createSignedUrl(c.pdf.path, 60);
-  if (!error && tab) { tab.opener = null; tab.location.replace(data.signedUrl); return; }
+  let r = await link();
+  if (missing(r)){       // replaced on another device, or the sign-in has ended
+    await settled(); await refresh();
+    if ($('#app').hidden) { if (tab) tab.close(); return; }       // the sign-in screen says why
+    if (path() && path() !== was) { r = await link(); showPdf(id); }
+  }
+  if (!r.error && tab) { tab.opener = null; tab.location.replace(r.data.signedUrl); return; }
   if (tab) tab.close();
-  showPdf(id, !error ? 'Your browser blocked the new tab. Allow pop-ups for this site, then try again.'
-    : /object not found/i.test(error.message) ? 'That PDF is no longer stored. Upload it again.' : storageProblem(error));
+  showPdf(id, !r.error ? 'Your browser blocked the new tab. Allow pop-ups for this site, then try again.'
+    : missing(r) ? 'That PDF is no longer stored. Upload it again.' : storageProblem(r.error));
 }
 function removePdf(id){
   const c = CLASSES.find(x => x.id === id);
@@ -1180,7 +1178,7 @@ function parseBackup(text){
   const d = JSON.parse(text);
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
   const strings = (o, ks) => isObj(o) && ks.every(k => typeof o[k] === 'string');
-  const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s);
+  const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s) && S(D(s)) === s;
   const isItem = a => strings(a, ['id','c','d','t','x']) && isDay(a.d);
   /* Ids and colors go into the page's HTML and CSS. */
   const typeOk = t => strings(t, ['id','label']) && !!t.label.trim() && (t.color === undefined ? Object.hasOwn(FIRST_TYPES, t.id)
@@ -1193,7 +1191,8 @@ function parseBackup(text){
     && [...p.custom, ...Object.values(p.template).flatMap(byDay => Object.values(byDay)).flat()].every(e => !e.time || timeOk(e.time))
     && isObj(p.shop) && Array.isArray(p.shop.owned) && isObj(p.shop.active) && typeof p.shop.accent === 'string';
   const setupOk = s => strings(s, ['title','start']) && isDay(s.start)
-    && Number.isInteger(s.weeks) && s.weeks > 0 && s.weeks <= 60 && isObj(s.breaks)
+    && Number.isInteger(s.weeks) && s.weeks > 0 && s.weeks <= 60
+    && isObj(s.breaks) && Object.entries(s.breaks).every(([d, name]) => isDay(d) && typeof name === 'string')
     && Array.isArray(s.classes)
     && s.classes.every(c => strings(c, ['id','name','full','color']) && /^[\w-]+$/.test(c.id) && /^#[0-9a-f]{3,8}$/i.test(c.color)
       && (c.pdf === undefined || (strings(c.pdf, ['path','name']) && /^[\w-]+\/[\w-]+\.pdf$/.test(c.pdf.path))))
@@ -1251,6 +1250,8 @@ async function restoreBackup(file){
   list.forEach(b => {
     b.old = b.id ? rows.find(r => r.id === b.id) : b.setup ? rows.find(r => r.setup.start === b.setup.start) : rows[0];
     b.setup = b.setup || b.old.setup;
+    /* The file a class has now is the one that is stored, so an older backup must not unlink it. */
+    b.setup.classes.forEach(c => { const now = b.old && b.old.setup.classes.find(x => x.id === c.id); if (now && now.pdf) c.pdf = now.pdf; });
     dropped += dropUnknownClasses(b.progress, b.setup.classes);
     retyped += replaceUnknownTypes(b.progress, b.setup);
   });
@@ -1380,7 +1381,7 @@ const claimedRewards = () =>
 
 const coinBalance = () => coinsEarned() + claimedRewards() - coinsSpent();
 
-/* ---------- achievement helpers (referenced by ACHIEVEMENTS in data.js) ---------- */
+/* ---------- achievement helpers ---------- */
 const totalDone = () => allItems().filter(a => isDone(a.id)).length;
 const classDone = cid => allItems().filter(a => a.c === cid && isDone(a.id)).length;
 const typeDone = t => allItems().filter(a => a.t === t && isDone(a.id)).length;
@@ -1931,10 +1932,8 @@ function draw(){
   updateParticles();
   syncPets();
   document.body.classList.toggle('night', active('stars'));
-  PRICE_LISTS[NEWEST_PRICES].filter(i => i.cat === 'accent').forEach(i => {       // the newest list has every color
-    const key = i.id.replace('theme_','');
-    document.body.classList.toggle('accent-' + key, state.shop.accent === key && owns(i.id));
-  });
+  const accent = SHOP.find(i => i.id === 'theme_' + state.shop.accent && owns(i.id));
+  accent ? document.body.style.setProperty('--accent', accent.hue) : document.body.style.removeProperty('--accent');
   renderTabs();
   $('#tabs').style.display = ui.page ? 'none' : 'flex';
   $('#panel').style.borderRadius = ui.page ? '14px' : '0 14px 14px 14px';
@@ -2216,7 +2215,7 @@ function importInto(setup, progress, from, ids){
     setup.achievements.ladder[c.id] = newLadder((from.setup.achievements.ladder[c.id] || { title:c.name }).title);
     if (ids.includes(c.id + '|repeats')) repeatsOf(from.progress, c.id).filter(r => !r.e.until).forEach(({ e, wd }) => {
       const byDay = progress.template[c.id] = progress.template[c.id] || {};
-      (byDay[wd] = byDay[wd] || []).push({ x:e.x, t:types.includes(e.t) ? e.t : otherType(types), from:setup.start < TODAY ? TODAY : setup.start, ...(e.time && { time:e.time }) });
+      (byDay[wd] = byDay[wd] || []).push({ x:e.x, t:types.includes(e.t) ? e.t : otherType(types), ...(setup.start < TODAY && { from:TODAY }), ...(e.time && { time:e.time }) });
     });
   });
 }
