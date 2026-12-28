@@ -4,3 +4,6 @@ docs/
 *.json
 .claude/
 .DS_Store
+design_draft.md
+*.ics
+*.pdf

@@ -409,6 +409,32 @@ body.accent-coral{--accent:#FF8F6B}
 
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
+
+/* ---------- semesters and classes ---------- */
+.brand select{font:inherit;color:inherit;letter-spacing:inherit;background:transparent;border:1px solid var(--line2);
+  border-radius:8px;padding:3px 6px;max-width:62vw;cursor:pointer;color-scheme:dark}
+.brand select:hover{border-color:var(--line)}
+.brand option{background:var(--panel);color:var(--txt)}
+.f input[type=date]{color-scheme:dark}
+.formerr{color:#F2705A;font-size:12px;margin:0;min-height:1.45em}
+.cls button{display:block;text-align:left}
+.cls button:hover b,.cname button:hover{color:var(--accent)}
+.colors{border:0;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px}
+.colors legend,.picks legend{font-size:10.5px;color:var(--dim);font-weight:600;margin-bottom:6px;padding:0}
+.colors input{appearance:none;width:26px;height:26px;border-radius:50%;margin:0;background:var(--c);cursor:pointer}
+.colors input:checked{box-shadow:0 0 0 2px var(--panel),0 0 0 4px #fff}
+.picks{border:0;padding:0;margin:0 0 10px}
+.picks label{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px}
+.swdot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.listrow{display:flex;align-items:center;gap:9px;padding:6px 0;border-top:1px solid var(--line2);font-size:13px}
+.listrow .l{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+button.l:hover{color:var(--accent)}
+.mini{min-width:30px;min-height:30px;padding:0 8px;border-radius:7px;border:1px solid var(--line);color:var(--dim);font-size:12px}
+.mini:disabled{opacity:.3;cursor:default}
+.blank{text-align:center;padding:44px 16px}
+.blank .btn{margin:0 4px 8px}
+.blank h2{font-family:var(--disp);font-size:18px;margin:0 0 6px}
+.blank p{color:var(--dim);margin:0 0 16px}
 .brand b{font-weight:inherit}
 .gate{max-width:360px;margin:16vh auto 0;padding:0 20px}
 .gate h1{margin:0 0 8px;font-family:var(--disp);font-size:24px}
@@ -438,7 +464,7 @@ body.accent-coral{--accent:#FF8F6B}
 <div id="duckHost"></div>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><b id="semesterName"></b><span id="tagline"></span></div>
+    <div class="brand"><select id="semesterPick" aria-label="Semester"></select><span id="tagline"></span></div>
     <div class="topright">
       <div class="coinbadge" id="coinBadge"></div>
       <button class="gearbtn" data-settings title="Settings" aria-label="Settings">
@@ -510,6 +536,11 @@ const SHOP_ITEMS = [
     desc:"A baby duck that lives on the page with you. It resettles somewhere new — perched on a card, a tab, a line of text — every time you switch pages." }
 ];
 
+/* A semester's setup says which price list it uses. Fall 2026 has no note, so it keeps the original. */
+const NEWEST_PRICES = 2;
+const PRICE_LISTS = { 2: SHOP_ITEMS.map(i => ({ ...i, price:i.price*2 })) };
+let SHOP = SHOP_ITEMS;       // the open semester's list
+
 /* ===== Achievements =====
    The class and type ladders are generated rather than hand-listed, so every
    class row and every assignment type gets a I / II / III set at matching
@@ -521,6 +552,7 @@ const SHOP_ITEMS = [
    same as a tier III. */
 const ROMAN = ['I','II','III'];
 const TIER_REWARD = [4, 8, 14];
+const NEW_TIERS = [10, 25, 50];      // for classes added in the page
 
 const TYPE_LADDER = {
   read:   { title:'Bookworm',          noun:'readings',        tiers:[10,25,50] },
@@ -574,16 +606,16 @@ const GENERAL_ACH = [
   { id:'week_15', cat:'milestone', name:'Perfect Semester',  desc:'Fully clear 15 weeks.',        reward:25, check:() => perfectWeeksCount() >= 15 },
 
   /* ---- streaks ---- */
-  { id:'s3',  cat:'streak', name:'Three in a Row',   desc:'Reach a 3-day streak.',  check:() => bestStreak() >= 3 },
-  { id:'s5',  cat:'streak', name:'Five Straight',    desc:'Reach a 5-day streak.',  check:() => bestStreak() >= 5 },
-  { id:'s7',  cat:'streak', name:'One Week Strong',  desc:'Reach a 7-day streak.',  check:() => bestStreak() >= 7 },
-  { id:'s10', cat:'streak', name:'Double Digits',    desc:'Reach a 10-day streak.', check:() => bestStreak() >= 10 },
-  { id:'s14', cat:'streak', name:'Two Weeks Solid',  desc:'Reach a 14-day streak.', check:() => bestStreak() >= 14 },
-  { id:'s21', cat:'streak', name:'Habit Formed',     desc:'Reach a 21-day streak.', check:() => bestStreak() >= 21 },
-  { id:'s30', cat:'streak', name:'Unstoppable',      desc:'Reach a 30-day streak.', check:() => bestStreak() >= 30 },
-  { id:'s45', cat:'streak', name:'Six Weeks Deep',   desc:'Reach a 45-day streak.', reward:14, check:() => bestStreak() >= 45 },
-  { id:'s60', cat:'streak', name:'Two Months',       desc:'Reach a 60-day streak.', reward:18, check:() => bestStreak() >= 60 },
-  { id:'s90', cat:'streak', name:'Whole Semester',   desc:'Reach a 90-day streak.', reward:30, check:() => bestStreak() >= 90 },
+  { id:'s3',  cat:'streak', name:'Three in a Row',   desc:'Reach a 3-day streak.',  check:() => bestStreak(true) >= 3 },
+  { id:'s5',  cat:'streak', name:'Five Straight',    desc:'Reach a 5-day streak.',  check:() => bestStreak(true) >= 5 },
+  { id:'s7',  cat:'streak', name:'One Week Strong',  desc:'Reach a 7-day streak.',  check:() => bestStreak(true) >= 7 },
+  { id:'s10', cat:'streak', name:'Double Digits',    desc:'Reach a 10-day streak.', check:() => bestStreak(true) >= 10 },
+  { id:'s14', cat:'streak', name:'Two Weeks Solid',  desc:'Reach a 14-day streak.', check:() => bestStreak(true) >= 14 },
+  { id:'s21', cat:'streak', name:'Habit Formed',     desc:'Reach a 21-day streak.', check:() => bestStreak(true) >= 21 },
+  { id:'s30', cat:'streak', name:'Unstoppable',      desc:'Reach a 30-day streak.', check:() => bestStreak(true) >= 30 },
+  { id:'s45', cat:'streak', name:'Six Weeks Deep',   desc:'Reach a 45-day streak.', reward:14, check:() => bestStreak(true) >= 45 },
+  { id:'s60', cat:'streak', name:'Two Months',       desc:'Reach a 60-day streak.', reward:18, check:() => bestStreak(true) >= 60 },
+  { id:'s90', cat:'streak', name:'Whole Semester',   desc:'Reach a 90-day streak.', reward:30, check:() => bestStreak(true) >= 90 },
 
   /* ---- by type (generated I / II / III) ---- */
   ...TYPE_ACH,
@@ -603,9 +635,9 @@ const GENERAL_ACH = [
   { id:'shop_allaccent', cat:'shop', name:'Colorway',       desc:'Unlock every accent color.',   check:() => ownsAllAccents() },
   { id:'shop_duck',      cat:'shop', name:'Adopted',        desc:'Bring home the duckling.',     check:() => owns('duck') },
   { id:'shop_effects',   cat:'shop', name:'All the Extras', desc:'Unlock every effect.',         reward:15,
-    check:() => SHOP_ITEMS.filter(i => i.cat === 'style').every(i => owns(i.id)) },
+    check:() => SHOP.filter(i => i.cat === 'style').every(i => owns(i.id)) },
   { id:'shop_all',       cat:'shop', name:'Cleaned Out',    desc:'Unlock every single shop item.', reward:40,
-    check:() => SHOP_ITEMS.every(i => owns(i.id)) }
+    check:() => SHOP.every(i => owns(i.id)) }
 ];
 
 /* ================= helpers ================= */
@@ -634,9 +666,14 @@ const weekdayKeyOf = dateStr => DOW_TO_KEY[D(dateStr).getDay()];
    Nothing about courses or assignments belongs in this file: it is public. */
 let SETUP = null, CLASSES = [], BREAKS = {}, BASE = [], ACHIEVEMENTS = [];
 let WEEK_COUNT = 0, WEEKS = [], ALL_DAYS = [], DAY_LABEL = {}, NOW_WEEK = 0;
+let IN_TERM = false;         // is today inside the open semester?
+const clone = v => JSON.parse(JSON.stringify(v));
+const lastDayOf = s => addD(s.start, s.weeks*7 - 1);
 
-function applySetup(s){
+/* Works out weeks, prices and achievements, without touching the page. */
+function useSetup(s){
   SETUP = s;
+  SHOP = PRICE_LISTS[s.prices] || SHOP_ITEMS;
   CLASSES = s.classes;
   BREAKS = s.breaks;
   BASE = s.assignments;
@@ -650,13 +687,18 @@ function applySetup(s){
   WEEKS.forEach(w => w.days.forEach((d,i) => { DAY_LABEL[d] = `${DAY_NAMES[i]} ${md(d)}`; }));
   const now = WEEKS.findIndex(w => TODAY <= w.end);
   NOW_WEEK = now < 0 ? WEEKS.length-1 : now;
+  IN_TERM = TODAY >= s.start && TODAY <= lastDayOf(s);
   ACHIEVEMENTS = [
     ...GENERAL_ACH,
     ...ladder('class', 'c', s.achievements.ladder, k => `${className(k)} assignments`, k => classDone(k)),
     ...s.achievements.extra.map(a => ({ ...a, cat:'class', check:() => classDone(a.c) >= a.n }))
   ];
+}
+function applySetup(s){
+  useSetup(s);
   document.title = s.title;
-  $('#semesterName').textContent = s.title;
+  $('#semesterPick').innerHTML = rows.map(r => `<option value="${esc(r.id)}" ${r === row ? 'selected' : ''}>${esc(r === row ? s.title : r.setup.title)}</option>`).join('')
+    + '<option value="new">+ Add new</option>';
 }
 
 /* ================= state ================= */
@@ -670,8 +712,9 @@ const makeId = a => `${a.c}|${a.d}|${a.t}|${slug(a.x)}`;
 const sorted = v => Array.isArray(v) ? v.map(sorted)
   : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])]))
   : v;
-const pack = p => JSON.stringify(sorted(Object.fromEntries(Object.keys(blankState()).map(k => [k, p[k]]))));
-const snapshot = () => pack(state);
+/* Everything is kept, even fields this version does not know, so an older page never drops newer data. */
+const pack = (setup, progress) => JSON.stringify(sorted({ setup, progress:{ ...blankState(), ...progress } }));
+const snapshot = () => pack(SETUP, state);
 
 /* ================= database =================
    The address and publishable key are meant to be public. Privacy comes from the
@@ -681,9 +724,11 @@ const SUPABASE_KEY = 'sb_publishable_1VcF7KwPqf0m3piBfN2vZQ_sG0QrBH-';
 const DASHBOARD = 'https://supabase.com/dashboard/projects';
 
 let sb = null;          // Supabase client
-let row = null;         // { id, version, user } of the loaded semester
-let saved = '';         // progress the database is known to hold
-let pending = null;     // progress sent but not yet confirmed
+let rows = [];          // every semester as last saved, oldest first
+let row = null;         // the one being viewed
+let saved = '';         // what the database is known to hold for it
+let pending = null;     // what was sent but not yet confirmed
+let writes = 0;         // counts saves, so a slower reply can be told apart
 let saving = false, loading = false, saveTimer = null;
 
 const unsaved = () => !!row && (pending !== null || snapshot() !== saved);
@@ -692,22 +737,43 @@ function check(r){
   if (r.error) throw Object.assign(new Error(r.error.message), { status:r.status, code:r.error.code });
   return r.data;
 }
+const TAKEN = '23505';      // the database's code for a name already in use
 const COLUMNS = 'id,user_id,setup,progress,version';
-const fetchRow = async () => check(await table().select(COLUMNS).order('updated_at', { ascending:false }).limit(1).maybeSingle());
+const fetchRows = async () => check(await table().select(COLUMNS)).sort((a, b) => a.setup.start < b.setup.start ? -1 : 1);
 
 /* Saves only if nobody else has saved since we loaded. Returns null if they have. */
-const writeRow = async patch => check(await table()
-  .update({ ...patch, version:row.version+1, updated_at:new Date().toISOString() })
-  .eq('id', row.id).eq('version', row.version).select('version').maybeSingle());
+async function writeRow(patch, r = row){
+  writes++;
+  return check(await table()
+    .update({ ...patch, version:r.version+1, updated_at:new Date().toISOString() })
+    .eq('id', r.id).eq('version', r.version).select('version').maybeSingle());
+}
+const insertRow = async (setup, progress) => {
+  writes++;
+  return check(await table().insert({ name:setup.title, setup, progress }).select(COLUMNS).single());
+};
+
+/* The semester that includes today, or else the next one to start, or else the last. */
+const currentRow = () => rows.find(r => TODAY >= r.setup.start && TODAY <= lastDayOf(r.setup))
+  || rows.find(r => r.setup.start > TODAY) || rows[rows.length-1];
 
 function adopt(r){
-  const first = !row;
-  row = { id:r.id, version:r.version, user:r.user_id };
-  applySetup(r.setup);
-  state = { ...blankState(), ...r.progress };
+  const other = !row || row.id !== r.id;
+  row = r;
+  applySetup(clone(r.setup));
+  state = { ...blankState(), ...clone(r.progress) };
   saved = snapshot();
   pending = null;
-  if (first || ui.tab >= WEEKS.length) ui.tab = NOW_WEEK;
+  if (other) lastBalance = null;
+  if (other || ui.tab >= WEEKS.length) ui.tab = NOW_WEEK;
+}
+/* Takes a fresh list from the database and stays on the same semester. */
+function adoptAll(list){
+  const id = row && row.id;
+  rows = list;
+  if (!rows.length) { row = null; emptyGate(); return false; }
+  adopt(rows.find(r => r.id === id) || currentRow());
+  return true;
 }
 
 function showTracker(){
@@ -722,10 +788,7 @@ async function load(){
   if (loading) return;
   loading = true;
   try {
-    const r = await fetchRow();
-    if (!r) { row = null; emptyGate(); return; }
-    adopt(r);
-    showTracker();
+    if (adoptAll(await fetchRows())) showTracker();
   } catch(e){ fail(e); }
   finally { loading = false; }
 }
@@ -736,6 +799,7 @@ function newDay(){
   if (now === TODAY) return;
   TODAY = now;
   if (!row) return;
+  rows.forEach(r => delete r.days);
   const onThisWeek = ui.tab === NOW_WEEK;
   applySetup(SETUP);
   if (onThisWeek) ui.tab = NOW_WEEK;
@@ -749,15 +813,29 @@ async function refresh(){
   if (loading || saving || !row || unsaved()) return;
   loading = true;
   try {
-    const r = await fetchRow();
-    if (unsaved() || saving) return;
-    if (!r) { row = null; emptyGate(); return; }
+    const before = writes, list = await fetchRows();
     /* A slow reply can be older than a save that finished meanwhile. */
-    const newer = r.id !== row.id || r.version > row.version;
-    if (newer) adopt(r);
+    if (unsaved() || saving || writes !== before) return;
+    const isNew = r => !rows.some(o => o.id === r.id && o.version === r.version);
+    const newer = list.length !== rows.length || list.some(isNew);
+    if (newer && !adoptAll(list)) return;
     if (newer || $('#app').hidden) showTracker();
   } catch(e){ fail(e); }
   finally { loading = false; }
+}
+
+/* Waits for every change to be saved. False means something still isn't. */
+async function settled(){
+  do {
+    while (saving) await new Promise(r => setTimeout(r, 50));
+    await flush();
+  } while (saving);
+  return !unsaved() && !clash.length;
+}
+async function switchTo(id){
+  const ok = await settled(), r = rows.find(x => x.id === id);
+  if (ok && r) { adopt(r); showTracker(); }
+  else { applySetup(SETUP); toast('Your last changes are not saved yet, so nothing was switched'); }
 }
 
 function save(){
@@ -771,39 +849,60 @@ async function flush(){
   saving = true;
   if (pending === null) pending = snapshot();
   try {
-    const w = await writeRow({ progress:JSON.parse(pending) });
+    const next = JSON.parse(pending), was = JSON.parse(saved), patch = { progress:next.progress };
+    if (JSON.stringify(next.setup) !== JSON.stringify(was.setup)) patch.setup = next.setup;
+    if (next.setup.title !== was.setup.title) patch.name = next.setup.title;
+    const w = await writeRow(patch);
     if (w) row.version = w.version;
     else {
-      const latest = await fetchRow();
-      if (!latest) { row = null; emptyGate(); return; }
-      if (pack({ ...blankState(), ...latest.progress }) !== pending){
-        const redo = describeChanges(JSON.parse(saved), state);
-        adopt(latest); showTracker(); conflictModal(redo);
+      const list = await fetchRows(), latest = list.find(r => r.id === row.id);
+      if (!latest || pack(latest.setup, latest.progress) !== pending){
+        const redo = describeChanges(was, { setup:SETUP, progress:state });
+        if (adoptAll(list)) { showTracker(); conflictModal(redo); }
         return;
       }
       /* Our own save got through earlier and only the reply was lost. */
       row.version = latest.version;
-      applySetup(latest.setup);
     }
+    Object.assign(row, next);
+    delete row.days;
     saved = pending; pending = null;
     if ($('#app').hidden) showTracker();
-  } catch(e){ fail(e); }
+  } catch(e){
+    if (e.code !== TAKEN || SETUP.title === row.setup.title) fail(e);
+    else {               // another device took the name: keep the old one and save the rest
+      SETUP.title = row.setup.title; pending = null; applySetup(SETUP);
+      toast('Another semester already has that name, so it was not renamed');
+    }
+  }
   finally { saving = false; }
   if (pending === null && unsaved()) flush();
 }
 
+const differs = (a, b) => JSON.stringify(sorted(a)) !== JSON.stringify(sorted(b));
+function describeSetup(from, to){
+  const out = [], old = id => from.classes.find(c => c.id === id), now = id => to.classes.find(c => c.id === id);
+  if (from.title !== to.title) out.push(`Renamed the semester to “${to.title}”`);
+  if (from.start !== to.start || from.weeks !== to.weeks) out.push(`Changed the dates to ${fmt(to.start)} – ${fmt(lastDayOf(to))}`);
+  Object.keys({ ...from.breaks, ...to.breaks }).filter(d => from.breaks[d] !== to.breaks[d])
+    .forEach(d => out.push(to.breaks[d] ? `Marked ${fmt(d)} as a break` : `Removed the break on ${fmt(d)}`));
+  to.classes.forEach(c => { if (differs(old(c.id), c)) out.push(`${old(c.id) ? 'Edited' : 'Added'} the class ${c.name}`); });
+  from.classes.forEach(c => { if (!now(c.id)) out.push(`Deleted the class ${c.name} and its tasks`); });
+  const order = (a, b) => a.classes.map(c => c.id).filter(id => b.classes.some(c => c.id === id));
+  if (differs(order(from, to), order(to, from))) out.push('Changed the order of the classes');
+  return out;
+}
 /* Plain-English list of what differs, so it can be redone after a clash. */
-function describeChanges(from, to){
+function describeChanges(was, is){
+  const out = describeSetup(was.setup, is.setup), from = was.progress, to = is.progress;
   const names = {};
   [...BASE, ...templateItems(), ...from.custom, ...to.custom].forEach(a => names[a.id] = a.x);
   const name = id => `“${names[id] || 'an item'}”`;
-  const differs = (a, b) => JSON.stringify(sorted(a)) !== JSON.stringify(sorted(b));
   const keys = k => [...new Set([...Object.keys(from[k]), ...Object.keys(to[k])])].filter(id => differs(from[k][id], to[k][id]));
-  const out = [];
   keys('done').forEach(id => out.push(`${to.done[id] ? 'Checked off' : 'Unchecked'} ${name(id)}`));
-  const was = Object.fromEntries(from.custom.map(a => [a.id, a])), is = Object.fromEntries(to.custom.map(a => [a.id, a]));
-  Object.keys({ ...was, ...is }).filter(id => differs(was[id], is[id]))
-    .forEach(id => out.push(`${!was[id] ? 'Added' : !is[id] ? 'Deleted' : 'Edited'} ${name(id)}`));
+  const old = Object.fromEntries(from.custom.map(a => [a.id, a])), now = Object.fromEntries(to.custom.map(a => [a.id, a]));
+  Object.keys({ ...old, ...now }).filter(id => differs(old[id], now[id]))
+    .forEach(id => out.push(`${!old[id] ? 'Added' : !now[id] ? 'Deleted' : 'Edited'} ${name(id)}`));
   keys('removed').forEach(id => out.push(`Deleted or replaced ${name(id)}`));
   keys('moved').forEach(id => out.push(to.moved[id] ? `Moved ${name(id)} to ${fmt(to.moved[id])}` : `Moved ${name(id)} back`));
   keys('links').forEach(id => out.push(`Changed the link on ${name(id)}`));
@@ -812,7 +911,7 @@ function describeChanges(from, to){
   keys('template').forEach(id => out.push(`Changed what repeats weekly in ${className(id)}`));
   keys('claimed').forEach(id => out.push(`Claimed “${(ACHIEVEMENTS.find(a => a.id === id) || { name:id }).name}”`));
   to.shop.owned.filter(id => !from.shop.owned.includes(id))
-    .forEach(id => out.push(`Bought “${(SHOP_ITEMS.find(i => i.id === id) || { name:id }).name}”`));
+    .forEach(id => out.push(`Bought “${(SHOP.find(i => i.id === id) || { name:id }).name}”`));
   if (from.shop.accent !== to.shop.accent || differs(from.shop.active, to.shop.active)) out.push('Changed color or animation settings');
   return [...new Set(out)];
 }
@@ -875,7 +974,7 @@ async function signIn(form){
     return;
   }
   /* Same person signing back in: finish any save and keep an open form. */
-  if (row && row.user === data.user.id) retry();
+  if (row && row.user_id === data.user.id) retry();
   else { row = null; closeModal(); load(); }
 }
 async function signOut(){
@@ -911,16 +1010,17 @@ document.addEventListener('visibilitychange', () => { document.hidden ? flush() 
 window.addEventListener('beforeunload', e => { if (unsaved()) e.preventDefault(); });
 
 /* ================= backup and restore ================= */
+const backupData = () => ({ format:3, semesters:rows.map(r => ({ id:r.id, ...(r === row ? JSON.parse(snapshot()) : { setup:r.setup, progress:r.progress }) })) });
 function downloadBackup(){
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ format:2, setup:SETUP, progress:JSON.parse(snapshot()) })], { type:'application/json' }));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(backupData())], { type:'application/json' }));
   a.download = `semester-tracker-backup-${TODAY}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);     // phones ask before downloading
 }
 
-/* Returns { setup, progress }, or throws if the file isn't a tracker backup.
-   Older backups hold only progress, so their setup is null. */
+/* Returns a list of { id, setup, progress }, or throws if the file isn't a tracker backup.
+   Older kinds hold one semester with no id, and the oldest has no setup either. */
 function parseBackup(text){
   const d = JSON.parse(text);
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -933,16 +1033,16 @@ function parseBackup(text){
     && isObj(p.shop) && Array.isArray(p.shop.owned) && isObj(p.shop.active) && typeof p.shop.accent === 'string';
   const setupOk = s => strings(s, ['title','start']) && isDay(s.start)
     && Number.isInteger(s.weeks) && s.weeks > 0 && s.weeks <= 60 && isObj(s.breaks)
-    && Array.isArray(s.classes) && s.classes.length > 0
+    && Array.isArray(s.classes)
     && s.classes.every(c => strings(c, ['id','name','full','color']) && /^[\w-]+$/.test(c.id) && /^#[0-9a-f]{3,8}$/i.test(c.color))
     && Array.isArray(s.assignments) && s.assignments.every(isItem)
     && isObj(s.achievements) && isObj(s.achievements.ladder) && Array.isArray(s.achievements.extra)
     && Object.values(s.achievements.ladder).every(l => strings(l, ['title']) && Array.isArray(l.tiers))
     && s.achievements.extra.every(a => strings(a, ['id','name','desc','c']) && Number.isFinite(a.n));
-  const full = isObj(d) && d.format === 2;
-  const progress = full ? d.progress : d;
-  if (!progressOk(progress) || (full && !setupOk(d.setup))) throw new Error('not a tracker backup');
-  return { setup:full ? d.setup : null, progress:JSON.parse(pack(progress)) };
+  const list = isObj(d) && d.format === 3 ? d.semesters : [isObj(d) && d.format === 2 ? { setup:d.setup, progress:d.progress } : { setup:null, progress:d }];
+  if (!Array.isArray(list) || !list.length || !list.every(b => isObj(b) && progressOk(b.progress)
+    && (b.setup ? setupOk(b.setup) : d.format === undefined) && (d.format !== 3 || typeof b.id === 'string'))) throw new Error('not a tracker backup');
+  return list.map(b => ({ id:b.id, setup:b.setup, progress:{ ...blankState(), ...b.progress } }));
 }
 
 /* Drops tasks whose class is not in the semester: no row exists to show them in,
@@ -959,29 +1059,51 @@ function dropUnknownClasses(p, classes){
   return gone.length;
 }
 
+/* Names two semesters that would share a name or a day, or returns ''. */
+function clashOf(setups){
+  for (const a of setups) for (const b of setups) if (a !== b && a.start <= b.start){
+    if (sameName(a.title, b.title)) return `Two semesters would be called “${a.title}”`;
+    if (lastDayOf(a) >= b.start) return `“${a.title}” and “${b.title}” would share some of the same days`;
+  }
+  return '';
+}
+const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 async function restoreBackup(file){
-  let next;
-  try { next = parseBackup(await file.text()); }
+  let list;
+  try { list = parseBackup(await file.text()); }
   catch(e){ toast("That file isn't a tracker backup. Nothing was changed."); return; }
-  if (!next.setup && !row){ toast('This older backup has no classes in it. Restore your full semester file first. Nothing was changed.'); return; }
-  await flush();
-  if (saving || unsaved()){ toast('Still saving your last changes. Try again in a moment.'); return; }
-  const setup = next.setup || SETUP;
-  const dropped = dropUnknownClasses(next.progress, setup.classes);
-  if ((row || dropped) && !confirm(
-    (row ? 'Replace everything in this tracker with the backup? Your current version will be downloaded first, so you can go back to it.' : 'Restore this backup?')
-    + (dropped ? `\n\n${dropped} added task(s) belong to a class that is not in this semester and will be left out.` : ''))) return;
+  if (!list[0].setup && !row){ toast('This older backup has no classes in it. Restore your full semester file first. Nothing was changed.'); return; }
+  if (row && !(await settled())){ toast('Still saving your last changes. Try again in a moment.'); return; }
+  let dropped = 0;
+  list.forEach(b => {
+    b.old = b.id ? rows.find(r => r.id === b.id) : b.setup ? rows.find(r => r.setup.start === b.setup.start) : rows[0];
+    b.setup = b.setup || b.old.setup;
+    dropped += dropUnknownClasses(b.progress, b.setup.classes);
+  });
+  const problem = clashOf([...rows.filter(r => !list.some(b => b.old === r)).map(r => r.setup), ...list.map(b => b.setup)]);
+  if (problem){ alert(`${problem}, so nothing was restored.`); return; }
+  const named = l => l.map(b => b.old && b.old.setup.title !== b.setup.title ? `${b.old.setup.title} (as ${b.setup.title})` : b.setup.title).join(', ');
+  const replaced = list.filter(b => b.old), added = list.filter(b => !b.old);
+  if ((row || dropped) && !confirm('Restore this backup?'
+    + (replaced.length ? `\n\nReplaces: ${named(replaced)}` : '') + (added.length ? `\n\nAdds: ${named(added)}` : '')
+    + (row ? '\n\nEvery semester as it is now will be downloaded first, so you can go back to it.' : '')
+    + (dropped ? `\n\n${dropped} added task(s) belong to a class that is not in the semester and will be left out.` : ''))) return;
   if (row) downloadBackup();
-  const patch = { name:setup.title, setup, progress:next.progress };
+  const done = [];
   saving = true;
   try {
-    const ok = row ? await writeRow(patch) : check(await table().insert(patch).select('id').single());
-    const latest = await fetchRow();
-    if (latest) adopt(latest);
-    closeModal(); showTracker();
-    toast(ok ? 'Backup restored' : 'Another device saved first, so nothing was restored. Try again.');
+    for (const b of list){
+      const ok = b.old ? await writeRow({ name:b.setup.title, setup:b.setup, progress:b.progress }, b.old) : await insertRow(b.setup, b.progress);
+      if (!ok) break;
+      done.push(b);
+    }
+    if (adoptAll(await fetchRows())) { closeModal(); showTracker(); }
+    if (done.length === list.length) toast('Backup restored');
+    else if (!done.length) toast('Another device saved first, so nothing was restored. Try again.');
   } catch(e){ fail(e); }
   finally { saving = false; }
+  if (done.length && done.length < list.length) alert(`Only part of the backup was restored: ${named(done)}. Not restored: ${named(list.filter(b => !done.includes(b)))}.`);
 }
 
 function toast(msg){
@@ -1043,7 +1165,7 @@ function coinsEarned(){
   return total;
 }
 function coinsSpent(){
-  return SHOP_ITEMS.filter(i => owns(i.id)).reduce((s,i) => s + i.price, 0);
+  return SHOP.filter(i => owns(i.id)).reduce((s,i) => s + i.price, 0);
 }
 
 /* ---------- achievement rewards ----------
@@ -1070,8 +1192,8 @@ const totalDone = () => allItems().filter(a => isDone(a.id)).length;
 const classDone = cid => allItems().filter(a => a.c === cid && isDone(a.id)).length;
 const typeDone = t => allItems().filter(a => a.t === t && isDone(a.id)).length;
 const perfectWeeksCount = () => WEEKS.filter(w => { const p = prog(w.days); return p.total && p.done === p.total; }).length;
-const ownsAllAnimations = () => SHOP_ITEMS.filter(i => i.cat === 'animation').every(i => owns(i.id));
-const ownsAllAccents = () => SHOP_ITEMS.filter(i => i.cat === 'accent').every(i => owns(i.id));
+const ownsAllAnimations = () => SHOP.filter(i => i.cat === 'animation').every(i => owns(i.id));
+const ownsAllAccents = () => SHOP.filter(i => i.cat === 'accent').every(i => owns(i.id));
 const tokensEarned = () => ACHIEVEMENTS.filter(isClaimed).length;
 const prog = days => {
   const l = days.flatMap(d => itemsOn(d));
@@ -1084,25 +1206,36 @@ function dayStatus(date){
   const n = l.filter(a => isDone(a.id)).length;
   return n === l.length ? 'full' : (n ? 'part' : 'none');
 }
-function streak(){
-  let c = 0;
-  const past = ALL_DAYS.filter(d => d <= TODAY);
-  for (let i = past.length-1; i >= 0; i--){
-    const d = past[i], st = dayStatus(d);
-    if (st === 'full') c++;
-    else if (st === 'free' || st === 'brk') continue;
-    else if (d === TODAY) continue;              // today still in progress
-    else break;
-  }
-  return c;
+/* Runs something against one finished list of tasks instead of rebuilding it for every day. */
+function withList(fn){
+  const was = drawing;
+  drawing = drawing || buildItems();
+  try { return fn(); } finally { drawing = was; }
 }
-function bestStreak(){
+/* How each day up to today went. An unfinished today is still in progress, so it is left out. */
+const daysSoFar = () => withList(() => ALL_DAYS.filter(d => d <= TODAY).map(d => {
+  const st = dayStatus(d);
+  return d === TODAY && st !== 'full' ? 'free' : st;
+}));
+/* The same for another semester. Counted once, until that semester or the day changes. */
+function daysOf(r){
+  if (r.days) return r.days;
+  const was = [SETUP, state, drawing];
+  try {
+    useSetup(r.setup); state = { ...blankState(), ...r.progress }; drawing = null;
+    return r.days = daysSoFar();
+  } finally { useSetup(was[0]); state = was[1]; drawing = was[2]; }
+}
+const allDaysSoFar = () => [...rows.filter(r => r !== row && r.setup.start < SETUP.start).flatMap(daysOf), ...daysSoFar()];
+const counted = st => st !== 'free' && st !== 'brk';
+function streak(){
+  const days = allDaysSoFar().filter(counted).reverse(), stop = days.findIndex(st => st !== 'full');
+  return stop < 0 ? days.length : stop;
+}
+/* Achievements count only this semester's own days. */
+function bestStreak(ownOnly){
   let run = 0, best = 0;
-  ALL_DAYS.filter(d => d <= TODAY).forEach(d => {
-    const st = dayStatus(d);
-    if (st === 'full') { run++; best = Math.max(best, run); }
-    else if (st !== 'free' && st !== 'brk') run = 0;
-  });
+  (ownOnly ? daysSoFar() : allDaysSoFar()).filter(counted).forEach(st => { run = st === 'full' ? run+1 : 0; best = Math.max(best, run); });
   return best;
 }
 
@@ -1131,14 +1264,14 @@ function weekBlock(wi, label){
     const full = dp.total && dp.done === dp.total;
     g += `<div class="gh ${d===TODAY?'now':''} ${full?'cleared':''}" data-cellday="${d}">
       <div class="dn">${DAY_NAMES[i]}${d===TODAY?' · today':''}</div>
-      <div class="dd">${md(d)}${BREAKS[d]?' · '+BREAKS[d]:''}</div>
+      <div class="dd">${md(d)}${BREAKS[d]?' · '+esc(BREAKS[d]):''}</div>
       <div class="dbar"><i class="${full?'all':''}" style="width:${dp.total?Math.round(dp.done/dp.total*100):0}%"></i></div></div>`;
   });
   CLASSES.forEach(c => {
     const syl = state.syllabi[c.id];
-    g += `<div class="cls" style="--c:${c.color}" title="${esc(c.full)}"><b>${esc(c.name)}</b>${
-      syl ? `<a href="${esc(href(syl))}" target="_blank" rel="noopener">syllabus ↗</a> <a href="#" data-syl="${c.id}" aria-label="Edit syllabus link">edit</a>`
-          : `<a href="#" data-syl="${c.id}">+ syllabus</a>`}</div>`;
+    g += `<div class="cls" style="--c:${c.color}" title="${esc(c.full)}"><button data-row="${c.id}" aria-label="Edit class ${esc(c.name)}"><b>${esc(c.name)}</b></button>${
+      syl ? `<a href="${esc(href(syl))}" target="_blank" rel="noopener">syllabus ↗</a> <a href="#" data-row="${c.id}" aria-label="Edit syllabus link">edit</a>`
+          : `<a href="#" data-row="${c.id}">+ syllabus</a>`}</div>`;
     w.days.forEach(d => {
       const dp = prog([d]);
       const full = dp.total && dp.done === dp.total;
@@ -1154,15 +1287,15 @@ function weekBlock(wi, label){
     const groups = CLASSES.map(c => ({ c, list: itemsOn(d, c.id) })).filter(x => x.list.length);
     m += `<div class="day ${full?'cleared':''}" data-cellday="${d}"><div class="dayhd ${d===TODAY?'now':''} ${full?'cleared':''}" data-cellday="${d}">
       <div class="r"><span class="n">${DAY_NAMES[i]} ${md(d)}${d===TODAY?' · today':''}</span>
-      <em>${BREAKS[d] ? BREAKS[d] : (dp.total ? `${dp.total-dp.done} left` : 'nothing due')}</em></div>
+      <em>${BREAKS[d] ? esc(BREAKS[d]) : (dp.total ? `${dp.total-dp.done} left` : 'nothing due')}</em></div>
       <div class="dbar"><i class="${full?'all':''}" style="width:${dp.total?Math.round(dp.done/dp.total*100):0}%"></i></div></div>`;
     groups.forEach(({c,list}) => {
       m += `<div class="dayrow"><div class="rail" style="--c:${c.color}"></div><div class="items">
-        <div class="cname">${esc(c.name)}</div>${list.map(itemHTML).join('')}
+        <div class="cname"><button data-row="${c.id}" aria-label="Edit class ${esc(c.name)}">${esc(c.name)}</button></div>${list.map(itemHTML).join('')}
         <button class="add" data-add="${c.id}|${d}">+ add</button></div></div>`;
     });
     if (!groups.length && !BREAKS[d])
-      m += `<div class="dayrow"><div class="items"><button class="add" data-add="other|${d}">+ add something</button></div></div>`;
+      m += `<div class="dayrow"><div class="items"><button class="add" data-add="${(CLASSES.find(c => c.id === 'other') || CLASSES[0]).id}|${d}">+ add something</button></div></div>`;
   });
 
   return `<div class="wk">
@@ -1182,8 +1315,8 @@ function renderTabs(){
   $('#tabs').innerHTML = WEEKS.map((w,i) => {
     const p = prog(w.days);
     const done = p.total && p.done === p.total;
-    const now = i === NOW_WEEK;
-    const label = now ? 'This week' : (i === NOW_WEEK+1 ? 'Next week' : `Week ${w.n}`);
+    const now = IN_TERM && i === NOW_WEEK;
+    const label = now ? 'This week' : (IN_TERM && i === NOW_WEEK+1 ? 'Next week' : `Week ${w.n}`);
     return `<button class="tab ${ui.tab===i&&!ui.page?'active':''} ${now?'now':''} ${done?'done':''}" data-tab="${i}">
       <b>${label}</b><i>${md(w.start)} – ${md(w.end)}</i></button>`;
   }).join('');
@@ -1207,7 +1340,7 @@ function statStrip(){
     <div class="pod" id="podStreak"><div class="bub streak ${active('streak_shimmer')?'shimmer':''}" id="bubStreak">${st}</div>
       <div><h4>Streak</h4><p>${st?`best ${bestStreak()} days`:'clear a day to start'}</p></div></div>
     <div class="pod" id="podWeek"><div class="ring">${ringHTML(wk.done,wk.total,wOk?'#4ADE80':'#8AA4FF')}</div>
-      <div><h4>This week</h4><p>${wk.done} of ${wk.total} done</p></div></div>
+      <div><h4>${IN_TERM ? 'This week' : `Week ${NOW_WEEK+1}`}</h4><p>${wk.done} of ${wk.total} done</p></div></div>
     <div class="pod" id="podDone"><div class="bub total" id="bubDone">${all.done}</div>
       <div><h4>Semester</h4><p>assignments done</p></div></div>
   </div>`;
@@ -1395,7 +1528,7 @@ function statsPage(){
   const perfectWeeks = WEEKS.filter(w => { const p = prog(w.days); return p.total && p.done === p.total; }).length;
 
   const lastDay = ALL_DAYS[ALL_DAYS.length-1];
-  const daysLeft = Math.max(0, Math.round((D(lastDay) - D(TODAY)) / 86400000));
+  const daysLeft = Math.max(0, Math.round((D(lastDay) - D(TODAY < SETUP.start ? SETUP.start : TODAY)) / 86400000));
 
   const nextExam = items
     .filter(a => a.t === 'exam' && a.d >= TODAY && !isDone(a.id))
@@ -1450,7 +1583,7 @@ function statsPage(){
   <div class="cards">
     <div class="card"><h3>Workload by week</h3>
       <div class="cols">${WEEKS.map((w,i)=>{const n=prog(w.days).total;
-        return `<div class="${i===NOW_WEEK?'cur':(i<NOW_WEEK?'past':'')}" style="height:${Math.max(2,n/maxW*100)}%" title="Week ${w.n}: ${n}"></div>`;}).join('')}</div>
+        return `<div class="${IN_TERM && i===NOW_WEEK?'cur':(w.end<TODAY?'past':'')}" style="height:${Math.max(2,n/maxW*100)}%" title="Week ${w.n}: ${n}"></div>`;}).join('')}</div>
       <div class="colslbl">${WEEKS.map(w=>`<div>${w.n}</div>`).join('')}</div>
       <div class="note" style="margin-top:8px">Busiest single day: ${fmt(busiest.d)}, ${busiest.n} things due.</div></div>
     <div class="card"><h3>By month</h3><div class="bars">
@@ -1517,7 +1650,7 @@ function achievementsPage(){
 }
 function shopPage(){
   const bal = coinBalance();
-  const byCat = c => SHOP_ITEMS.filter(i => i.cat === c).sort((a,b) => a.price - b.price);
+  const byCat = c => SHOP.filter(i => i.cat === c).sort((a,b) => a.price - b.price);
   const sections = [
     ['Animations', byCat('animation'), 'These used to just run on their own — unlock them cheapest first, in the order they used to fire.'],
     ['Accent colors', byCat('accent'), 'Rose and teal are the common tier. Violet and coral are rarer, and cost more.'],
@@ -1574,10 +1707,13 @@ function draw(){
 
   const wi = ui.tab;
   let body;
-  if (wi === NOW_WEEK)
+  if (!CLASSES.length)
+    body = `<div class="blank"><h2>No classes yet</h2><p>Add a class to start putting tasks in ${esc(SETUP.title)}.</p>
+      <button class="btn" data-row="">Add your first class</button> ${importSource() ? '<button class="btn sec" data-import>Import classes</button>' : ''}</div>`;
+  else if (IN_TERM && wi === NOW_WEEK)
     body = weekBlock(wi,'This week') + (wi+1 < WEEKS.length ? weekBlock(wi+1,'Next week') : '');
   else
-    body = weekBlock(wi, wi < NOW_WEEK ? `Week ${WEEKS[wi].n} · past` : `Week ${WEEKS[wi].n} · upcoming`);
+    body = weekBlock(wi, `Week ${WEEKS[wi].n} · ${WEEKS[wi].end < TODAY ? 'past' : 'upcoming'}`);
   $('#panel').innerHTML = body;
 }
 
@@ -1599,7 +1735,7 @@ function modal(html){
   $('#overlay').querySelectorAll('.f label').forEach(l => {
     const field = l.parentElement.querySelector('input,select'); if (field) l.htmlFor = field.id;
   });
-  const f = $('#overlay').querySelector('input,select'); if (f) f.focus();
+  const f = $('#overlay').querySelector('input:not([hidden]),select,button'); if (f) f.focus();
 }
 function addModal(cls,date){
   /* Adding into the Other row is almost always a miscellaneous task, so start
@@ -1609,7 +1745,7 @@ function addModal(cls,date){
   modal(`<h3>Add assignment</h3>
     <div class="f"><label>What is it</label><input id="mx" placeholder="e.g. Problem set 3" autocomplete="off"></div>
     <div class="f"><label>Row</label><select id="mc">${CLASSES.map(c=>`<option value="${c.id}" ${c.id===cls?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
-    <div class="f"><label>Day</label><select id="md">${ALL_DAYS.map(d=>`<option value="${d}" ${d===date?'selected':''}>${DAY_LABEL[d]}${BREAKS[d]?' · '+BREAKS[d]:''}</option>`).join('')}</select></div>
+    <div class="f"><label>Day</label><select id="md">${ALL_DAYS.map(d=>`<option value="${d}" ${d===date?'selected':''}>${DAY_LABEL[d]}${BREAKS[d]?' · '+esc(BREAKS[d]):''}</option>`).join('')}</select></div>
     <div class="f"><label>Type</label><select id="mt">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===defaultType?'selected':''}>${esc(v.label)}</option>`).join('')}</select></div>
     <div class="f"><label>Link (optional)</label><input id="mu" placeholder="https://..." autocomplete="off"></div>
     <div class="hint">With a link, the assignment text becomes clickable.</div>
@@ -1628,7 +1764,7 @@ function editModal(id){
     <div class="f"><label>Class row</label><select id="mrc">${CLASSES.map(c=>`<option value="${c.id}" ${c.id===a.c?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
     <div class="f"><label>Type</label><select id="mrt">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===a.t?'selected':''}>${esc(v.label)}</option>`).join('')}</select></div>
     <div class="hint">Changing either one keeps the assignment's checkmark and its place in your streak.</div>
-    <div class="f"><label>Move to</label><select id="mmove">${ALL_DAYS.map(d=>`<option value="${d}" ${d===cur?'selected':''}>${DAY_LABEL[d]}${BREAKS[d]?' · '+BREAKS[d]:''}</option>`).join('')}</select></div>
+    <div class="f"><label>Move to</label><select id="mmove">${ALL_DAYS.map(d=>`<option value="${d}" ${d===cur?'selected':''}>${DAY_LABEL[d]}${BREAKS[d]?' · '+esc(BREAKS[d]):''}</option>`).join('')}</select></div>
     <div class="f repeatrow">
       <div><label style="margin:0 0 2px">Repeats weekly</label><div class="hint" style="margin:0">${repeatNote}</div></div>
       <button type="button" class="switch ${a.tpl?'on':''}" data-repeat-toggle="${esc(id)}" role="switch" aria-label="Repeats weekly" aria-checked="${a.tpl?'true':'false'}"><span class="knob"></span></button>
@@ -1636,17 +1772,218 @@ function editModal(id){
     <div class="mrow"><button class="btn del" data-remove="${esc(id)}">Delete</button>
       <button class="btn sec" data-close>Cancel</button><button class="btn" data-save-edit="${esc(id)}">Save</button></div>`);
 }
-function syllabusModal(cid){
-  modal(`<h3>Syllabus link — ${esc(clsOf(cid).name)}</h3>
-    <div class="f"><label>URL</label><input id="mu" value="${esc(state.syllabi[cid]||'')}" placeholder="https://..." autocomplete="off"></div>
-    <div class="hint">Put the PDF somewhere online and paste the share link.</div>
-    <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Cancel</button><button class="btn" data-save-syl="${cid}">Save</button></div>`);
+/* ---------- semester forms ---------- */
+const formError = text => { $('#ferr').textContent = text; };
+const ERR = '<p class="formerr" id="ferr" role="alert"></p>';
+/* The semester before the given day, which is where classes are imported from. */
+const semesterBefore = day => rows.filter(r => r.setup.start < day).pop();
+const importSource = () => {
+  const r = semesterBefore(SETUP.start);
+  return r && r.setup.classes.some(c => !CLASSES.some(x => x.id === c.id)) ? r : null;
+};
+const importPicks = (r, have) => !r ? '' : `<fieldset class="picks"><legend>Import classes from ${esc(r.setup.title)}</legend>
+  ${r.setup.classes.filter(c => !have.includes(c.id)).map(c => `<label><input type="checkbox" value="${c.id}"><span class="swdot" style="--c:${c.color}"></span>${esc(c.name)}</label>`).join('')}</fieldset>
+  <div class="hint" style="margin-top:0">Copies names and colors only. Tasks, checkmarks and syllabi stay where they are.</div>`;
+
+function semesterModal(isNew){
+  const s = isNew ? null : SETUP;
+  modal(`<h3>${isNew ? 'Add a semester' : 'Name and dates'}</h3>
+    <div class="f"><label>Name</label><input id="sn" value="${s ? esc(s.title) : ''}" placeholder="e.g. Spring 2027" maxlength="40" autocomplete="off"></div>
+    <div class="f"><label>First day</label><input id="sf" type="date" value="${s ? s.start : ''}"></div>
+    <div class="f"><label>Last day</label><input id="sl" type="date" value="${s ? lastDayOf(s) : ''}"></div>
+    <div class="hint">Semesters are whole weeks, Monday to Sunday, so these move to the start and end of their week.</div>
+    ${isNew ? `<div id="simport">${importPicks(rows[rows.length-1], [])}</div>` : ''}${ERR}
+    <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Cancel</button><button class="btn" data-save-semester="${isNew ? 'new' : ''}">${isNew ? 'Add' : 'Save'}</button></div>`);
+}
+const mondayOf = day => addD(day, -((D(day).getDay() + 6) % 7));
+/* Reads the form as { title, start, weeks }, or shows what is wrong and returns null. */
+function readSemester(except){
+  const title = $('#sn').value.trim(), first = $('#sf').value, last = $('#sl').value;
+  if (!title) return formError('Give the semester a name.');
+  if (!first || !last) return formError('Choose a first and last day.');
+  if (last < first) return formError('The last day is before the first day.');
+  const start = mondayOf(first), weeks = Math.floor(Math.round((D(last) - D(start)) / 86400000) / 7) + 1;
+  if (weeks > 60) return formError('A semester can be 60 weeks at most.');
+  const s = { title, start, weeks }, problem = clashOf([...rows.filter(r => r !== except).map(r => r.setup), s]);
+  return problem ? formError(problem + '.') : s;
+}
+async function addSemester(){
+  const s = readSemester(null); if (!s) return;
+  const setup = { ...s, prices:NEWEST_PRICES, breaks:{}, classes:[], assignments:[], achievements:{ ladder:{}, extra:[] } };
+  const from = semesterBefore(s.start);
+  if (from) importInto(setup, from.setup, picked());
+  if (!(await settled())) { formError('Your last changes are not saved yet. Try again in a moment.'); return; }
+  saving = true;
+  try {
+    const r = await insertRow(setup, blankState());
+    rows = [...rows, r].sort((a, b) => a.setup.start < b.setup.start ? -1 : 1);
+    adopt(r); ui.page = null; closeModal(); showTracker();
+    toast(`${s.title} added`);
+  } catch(e){
+    if (e.code !== TAKEN) { fail(e); return; }
+    if (adoptAll(await fetchRows().catch(() => rows))) formError('That name is already used.');
+  }
+  finally { saving = false; }
+}
+function picked(){ return [...document.querySelectorAll('.picks input:checked')].map(i => i.value); }
+
+/* ---------- changes that can move coins or streaks ---------- */
+const totals = () => withList(() => ({ coins:coinBalance(), streak:streak(), best:bestStreak() }));
+/* Tries a change on a copy first. `ask` gets what it would do to coins and streaks,
+   as text, and the change is kept only if it returns true. */
+function attempt(change, ask, backup){
+  const was = [SETUP, state], use = ([s, p]) => { state = p; applySetup(s); };
+  const before = totals();
+  SETUP = clone(SETUP); state = clone(state); useSetup(SETUP);
+  change();
+  useSetup(SETUP);
+  const next = [SETUP, state], after = totals();
+  use(was);
+  const line = (label, k) => before[k] === after[k] ? '' : `\n${label}: ${before[k]} → ${after[k]}`;
+  if (!ask(line('Coins', 'coins') + line('Streak', 'streak') + line('Best streak', 'best'), before.coins !== after.coins)) return false;
+  if (backup) downloadBackup();
+  use(next);
+  save(); render();
+  return true;
+}
+const askIfEffect = text => effect => !effect || confirm(`${text}\n${effect}`);
+const isRepeat = id => id.startsWith('tpl|');
+/* Repeats that a change would add to days already past stay hidden. */
+function keepPast(change){
+  const had = new Set(templateItems().map(a => a.id));
+  change();
+  useSetup(SETUP);
+  templateItems().forEach(a => { if (a.d < TODAY && !had.has(a.id)) state.removed[a.id] = 1; });
+}
+
+function saveSemester(){
+  const s = readSemester(row); if (!s) return;
+  const end = lastDayOf(s), inside = d => d >= s.start && d <= end;
+  const kept = a => isDone(a.id) || state.moved[a.id];
+  const lost = allItems().filter(a => ALL_DAYS.includes(a.d) && !inside(a.d) && (!isRepeat(a.id) || kept(a))).length;
+  if (lost) { formError(`${lost} task${lost === 1 ? ' is' : 's are'} outside those dates. Move or delete ${lost === 1 ? 'it' : 'them'} first.`); return; }
+  const ok = attempt(() => {
+    /* A repeat moved here from a week that is going away becomes an ordinary task. */
+    allItems().filter(a => isRepeat(a.id) && kept(a) && !inside(a.id.split('|')[4])).forEach(a => makeOwn(a));
+    keepPast(() => Object.assign(SETUP, s));
+  }, askIfEffect('Changing the dates also changes:'));
+  if (ok) { ui.tab = Math.min(ui.tab, WEEKS.length-1); render(); closeModal(); toast('Semester saved'); }
+}
+
+function breaksModal(){
+  modal(`<h3>Breaks</h3>
+    ${Object.keys(BREAKS).sort().map(d => `<div class="listrow"><span class="l">${DAY_LABEL[d] || fmt(d)} · ${esc(BREAKS[d])}</span>
+      <button class="mini" data-break-remove="${d}" aria-label="Remove the break on ${fmt(d)}">Remove</button></div>`).join('') || '<div class="setempty">No breaks yet.</div>'}
+    <div class="f" style="margin-top:14px"><label>Day</label><input id="bd" type="date" min="${SETUP.start}" max="${lastDayOf(SETUP)}"></div>
+    <div class="f"><label>Name</label><input id="bn" placeholder="e.g. Spring break" maxlength="40" autocomplete="off"></div>
+    <div class="hint">A break hides that day's weekly repeats. Ones you finished or moved are kept.</div>${ERR}
+    <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Done</button><button class="btn" data-break-add>Add break</button></div>`);
+}
+function addBreak(){
+  const d = $('#bd').value, name = $('#bn').value.trim();
+  if (!d || !name) { formError('Choose a day and give the break a name.'); return; }
+  if (!ALL_DAYS.includes(d)) { formError(D(d).getDay() === 6 ? 'The tracker does not show Saturdays.' : 'That day is not in this semester.'); return; }
+  if (attempt(() => {
+    allItems().filter(a => isRepeat(a.id) && a.id.endsWith('|' + d) && (isDone(a.id) || state.moved[a.id])).forEach(a => makeOwn(a));
+    SETUP.breaks[d] = name;
+  }, askIfEffect(`Marking ${fmt(d)} as a break also changes:`))) breaksModal();
+}
+function removeBreak(d){
+  if (attempt(() => keepPast(() => delete SETUP.breaks[d]), askIfEffect(`Removing the break on ${fmt(d)} also changes:`))) breaksModal();
+}
+
+/* ---------- class rows ---------- */
+const COLORS = { Blue:'#7C9BFF', Sky:'#67C7F2', Teal:'#3FD1C6', Green:'#4ADE80', Lime:'#A3E635', Yellow:'#F5C84B',
+  Orange:'#FF9F45', Coral:'#FF8F6B', Red:'#F2705A', Pink:'#F0729E', Purple:'#B98CF0', Gray:'#A8B2BF' };
+function classesModal(){
+  modal(`<h3>Classes</h3>
+    ${CLASSES.map((c, i) => `<div class="listrow"><span class="swdot" style="--c:${c.color}"></span>
+      <button class="l" data-row="${c.id}" aria-label="Edit ${esc(c.name)}">${esc(c.name)}</button>
+      <button class="mini" data-shift="${c.id}|-1" ${i ? '' : 'disabled'} aria-label="Move ${esc(c.name)} up">↑</button>
+      <button class="mini" data-shift="${c.id}|1" ${i < CLASSES.length-1 ? '' : 'disabled'} aria-label="Move ${esc(c.name)} down">↓</button></div>`).join('') || '<div class="setempty">No classes yet.</div>'}
+    <div class="backuprow"><button class="btn" data-row="">Add class</button>${importSource() ? '<button class="btn sec" data-import>Import classes</button>' : ''}
+      <button class="btn sec" data-close style="margin-left:auto">Done</button></div>`);
+}
+function rowModal(id){
+  const c = CLASSES.find(x => x.id === id), used = CLASSES.map(x => x.color);
+  const color = c ? c.color : Object.values(COLORS).find(v => !used.includes(v)) || COLORS.Blue;
+  const choices = Object.values(COLORS).includes(color) ? COLORS : { 'Current color':color, ...COLORS };
+  modal(`<h3>${c ? 'Edit class' : 'Add class'}</h3>
+    <div class="f"><label>Name</label><input id="rn" value="${c ? esc(c.name) : ''}" placeholder="e.g. Biology" maxlength="40" autocomplete="off"></div>
+    <fieldset class="colors"><legend>Color</legend>${Object.entries(choices).map(([n, v]) =>
+      `<input type="radio" name="rcolor" value="${v}" style="--c:${v}" aria-label="${n}" title="${n}" ${v === color ? 'checked' : ''}>`).join('')}</fieldset>
+    <div class="f"><label>Syllabus link (optional)</label><input id="ru" value="${c ? esc(state.syllabi[id] || '') : ''}" placeholder="https://..." autocomplete="off"></div>
+    <div class="hint">Put the PDF somewhere online and paste the share link.</div>${ERR}
+    <div class="mrow">${c ? `<button class="btn del" data-row-delete="${id}">Delete</button>` : '<span style="margin-right:auto"></span>'}
+      <button class="btn sec" data-close>Cancel</button><button class="btn" data-row-save="${c ? id : ''}">${c ? 'Save' : 'Add'}</button></div>`);
+}
+const newLadder = title => ({ title, tiers:NEW_TIERS });
+function saveRow(id, { name, color, url }){
+  const L = SETUP.achievements.ladder;
+  let c = CLASSES.find(x => x.id === id);
+  if (id && !c) return false;                       // deleted on another device
+  if (!c) {
+    c = { id:'r' + Date.now().toString(36), name, full:name, color };    // never reused
+    CLASSES.push(c);
+    L[c.id] = newLadder(name);
+  } else {
+    if (L[id] && L[id].title === c.name) L[id].title = name;
+    if (c.name !== name) c.full = name;
+    Object.assign(c, { name, color });
+  }
+  url ? state.syllabi[c.id] = url : delete state.syllabi[c.id];
+  applySetup(SETUP);
+  return true;
+}
+function shiftRow(id, by){
+  const i = CLASSES.findIndex(c => c.id === id), j = i + by;
+  if (i < 0 || !CLASSES[j]) return;
+  [CLASSES[i], CLASSES[j]] = [CLASSES[j], CLASSES[i]];
+}
+/* Copies names and colors. A class keeps its hidden id, which is safe because each semester is its own record. */
+function importInto(setup, from, ids){
+  from.classes.filter(c => ids.includes(c.id) && !setup.classes.some(x => x.id === c.id)).forEach(c => {
+    setup.classes.push(clone(c));
+    setup.achievements.ladder[c.id] = newLadder((from.achievements.ladder[c.id] || { title:c.name }).title);
+  });
+}
+function importModal(){
+  modal(`<h3>Import classes</h3>${importPicks(importSource(), CLASSES.map(c => c.id))}${ERR}
+    <div class="mrow"><button class="btn sec" data-close style="margin-left:auto">Cancel</button><button class="btn" data-import-save>Import</button></div>`);
+}
+/* A class's tasks are the ones shown in it now. Ones moved to another class stay there. */
+function removeRow(id){
+  rawItems().filter(a => a.c === id && !state.removed[a.id]).forEach(a => {
+    const shown = allItems().find(x => x.id === a.id);
+    if (shown.c !== id) a.custom ? a.c = shown.c : makeOwn(shown);
+  });
+  const gone = new Set([...allItems().filter(a => a.c === id), ...rawItems().filter(a => a.c === id)].map(a => a.id));
+  const dropped = new Set([...gone].filter(i => !isRepeat(i) || i.startsWith(`tpl|${id}|`)));
+  gone.forEach(i => { if (!dropped.has(i)) state.removed[i] = 1; });     // one week of another class's repeat
+  ['done','links','moved','recat'].forEach(k => gone.forEach(i => delete state[k][i]));
+  Object.keys(state.removed).filter(i => dropped.has(i) || i.startsWith(`tpl|${id}|`)).forEach(i => delete state.removed[i]);
+  state.custom = state.custom.filter(a => !gone.has(a.id));
+  delete state.template[id];
+  delete state.syllabi[id];
+  ACHIEVEMENTS.filter(a => a.cat === 'class' && (a.c === id || a.id.startsWith(`c_${id}_`))).forEach(a => delete state.claimed[a.id]);
+  SETUP.assignments = SETUP.assignments.filter(a => !gone.has(a.id));
+  SETUP.classes = CLASSES.filter(c => c.id !== id);
+  delete SETUP.achievements.ladder[id];
+  SETUP.achievements.extra = SETUP.achievements.extra.filter(a => a.c !== id);
+}
+function deleteRow(id){
+  const c = CLASSES.find(x => x.id === id); if (!c) { toast(GONE); return; }
+  const l = allItems().filter(a => a.c === id), n = l.length, done = l.filter(a => isDone(a.id)).length;
+  const what = n ? `“${c.name}” and its ${n} task${n === 1 ? '' : 's'} (${done} finished)` : `“${c.name}”`;
+  if (attempt(() => removeRow(id), effect => confirm(`Delete ${what}?\n${effect || '\nYour coins and streak stay the same.'}\n\nA backup downloads first.`), true)) {
+    classesModal(); toast(`${c.name} deleted`);
+  }
 }
 
 function settingsModal(){
-  const accentOptions = SHOP_ITEMS.filter(i => i.cat === 'accent' && owns(i.id));
-  const animOptions   = SHOP_ITEMS.filter(i => i.cat === 'animation' && owns(i.id));
-  const styleOptions  = SHOP_ITEMS.filter(i => (i.cat === 'style' || i.cat === 'companion') && owns(i.id));
+  const accentOptions = SHOP.filter(i => i.cat === 'accent' && owns(i.id));
+  const animOptions   = SHOP.filter(i => i.cat === 'animation' && owns(i.id));
+  const styleOptions  = SHOP.filter(i => (i.cat === 'style' || i.cat === 'companion') && owns(i.id));
 
   const accentHTML = accentOptions.length ? `<div class="setswatches">
       <button class="setswatch ${state.shop.accent==='default'?'active':''}" data-set-accent="default" style="background:#3C414D" title="Default">✕</button>
@@ -1659,6 +1996,10 @@ function settingsModal(){
       role="switch" aria-label="${esc(item.name)}" aria-checked="${active(item.id)?'true':'false'}"><span class="knob"></span></button></div>`;
 
   modal(`<h3>Settings</h3>
+    <div class="setsec"><h4>${esc(SETUP.title)}</h4><div class="backuprow" style="margin-top:0">
+      <button type="button" class="btn sec" data-semester>Name and dates</button>
+      <button type="button" class="btn sec" data-breaks>Breaks</button>
+      <button type="button" class="btn sec" data-classes>Classes</button></div></div>
     <div class="setsec"><h4>Accent color</h4>${accentHTML}</div>
     <div class="setsec"><h4>Animations</h4>${animOptions.length ? animOptions.map(toggleRow).join('') : '<div class="setempty">Unlock animations in the Shop to control them here.</div>'}</div>
     <div class="setsec"><h4>Effects</h4>${styleOptions.length ? styleOptions.map(toggleRow).join('') : '<div class="setempty">Unlock effects in the Shop to control them here.</div>'}</div>
@@ -1745,7 +2086,7 @@ function toggleRepeat(a){
 }
 
 /* ================= events ================= */
-const GONE = 'That task was deleted on another device, so nothing was saved';
+const GONE = 'That was deleted on another device, so nothing was saved';
 let pressed = null, justDragged = false;
 document.addEventListener('pointerdown', e => { pressed = e.target; }, true);
 document.addEventListener('click', e => {
@@ -1758,7 +2099,35 @@ document.addEventListener('click', e => {
   if (T('[data-home]'))       { ui.page = null; ui.tab = NOW_WEEK; render(); window.scrollTo({top:0}); setTimeout(repositionDuck, 60); return; }
   if ((el = T('[data-tab]')))  { ui.tab = +el.dataset.tab; ui.page = null; render(); setTimeout(repositionDuck, 60); return; }
   if ((el = T('[data-add]')))  { const [c,d] = el.dataset.add.split('|'); addModal(c,d); return; }
-  if ((el = T('[data-syl]')))  { e.preventDefault(); syllabusModal(el.dataset.syl); return; }
+  if ((el = T('[data-row]')))  { e.preventDefault(); rowModal(el.dataset.row); return; }
+  if (T('[data-semester]'))    { semesterModal(false); return; }
+  if (T('[data-breaks]'))      { breaksModal(); return; }
+  if (T('[data-classes]'))     { classesModal(); return; }
+  if (T('[data-import]'))      { importModal(); return; }
+  if ((el = T('[data-save-semester]'))) { el.dataset.saveSemester ? addSemester() : saveSemester(); return; }
+  if (T('[data-break-add]'))   { addBreak(); return; }
+  if ((el = T('[data-break-remove]'))) { removeBreak(el.dataset.breakRemove); return; }
+  if ((el = T('[data-row-delete]'))) { deleteRow(el.dataset.rowDelete); return; }
+  if ((el = T('[data-row-save]'))){
+    const name = $('#rn').value.trim(), id = el.dataset.rowSave;
+    if (!name) { formError('Give the class a name.'); return; }
+    if (CLASSES.some(c => c.id !== id && sameName(c.name, name))) { formError('Another class already has that name.'); return; }
+    if (!saveRow(id, { name, color:$('[name=rcolor]:checked').value, url:$('#ru').value.trim() })) { toast(GONE); return; }
+    save(); render(); classesModal(); return;
+  }
+  if ((el = T('[data-shift]'))){
+    const [id, by] = el.dataset.shift.split('|');
+    shiftRow(id, +by); save(); render(); classesModal();
+    const again = document.querySelector(`[data-shift="${id}|${by}"]:not(:disabled)`) || document.querySelector(`[data-shift^="${id}|"]:not(:disabled)`);
+    if (again) again.focus();
+    return;
+  }
+  if (T('[data-import-save]')){
+    const from = importSource(), ids = picked();
+    if (!ids.length) { formError('Tick at least one class.'); return; }
+    if (from) importInto(SETUP, from.setup, ids);
+    applySetup(SETUP); save(); render(); classesModal(); return;
+  }
   if (T('[data-clash-ok]')) { clash = []; $('#notice').innerHTML = ''; lockBehind(); return; }
   /* Selecting text and letting go outside the form is not a click outside it. */
   if (T('[data-close]') || (e.target.matches('[data-scrim]') && pressed === e.target)) { closeModal(); return; }
@@ -1831,6 +2200,7 @@ document.addEventListener('click', e => {
   }
   if (T('[data-save-add]')){
     const x = $('#mx').value.trim(); if (!x) { $('#mx').focus(); return; }
+    if (!$('#mc').value) { toast('Add a class first'); return; }
     const a = { c:$('#mc').value, d:$('#md').value, t:$('#mt').value, x, custom:true };
     a.id = 'c|' + makeId(a) + '|' + Date.now().toString(36);
     const u = $('#mu').value.trim(); if (u) state.links[a.id] = u;
@@ -1868,7 +2238,7 @@ document.addEventListener('click', e => {
     return;
   }
   if ((el = T('[data-buy]'))){
-    const item = SHOP_ITEMS.find(i => i.id === el.dataset.buy);
+    const item = SHOP.find(i => i.id === el.dataset.buy);
     if (item && !owns(item.id) && coinBalance() >= item.price){
       state.shop.owned.push(item.id);
       if (item.cat === 'accent') state.shop.accent = item.id.replace('theme_','');
@@ -1904,15 +2274,12 @@ document.addEventListener('click', e => {
   }
   if ((el = T('[data-remove]'))){
     const id = el.dataset.remove;
-    state.removed[id] = 1; delete state.done[id]; delete state.links[id];
-    delete state.recat[id]; delete state.moved[id];
-    state.custom = state.custom.filter(a => a.id !== id);
-    save(); closeModal(); render(); return;
-  }
-  if ((el = T('[data-save-syl]'))){
-    const u = $('#mu').value.trim();
-    u ? state.syllabi[el.dataset.saveSyl] = u : delete state.syllabi[el.dataset.saveSyl];
-    save(); closeModal(); render(); return;
+    if (attempt(() => {
+      state.removed[id] = 1; delete state.done[id]; delete state.links[id];
+      delete state.recat[id]; delete state.moved[id];
+      state.custom = state.custom.filter(a => a.id !== id);
+    }, (effect, coinsChange) => !coinsChange || confirm(`Delete this task?\n${effect}`))) closeModal();
+    return;
   }
 });
 document.addEventListener('submit', e => { if (e.target.id === 'signIn') { e.preventDefault(); signIn(e.target); } });
@@ -1922,6 +2289,13 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'restoreFile' && e.target.files[0]){ restoreBackup(e.target.files[0]); e.target.value = ''; return; }
+  if (e.target.id === 'semesterPick'){
+    const id = e.target.value;
+    if (id !== 'new') { switchTo(id); return; }
+    e.target.value = row.id;
+    semesterModal(true); return;
+  }
+  if (e.target.id === 'sf' && $('#simport')) $('#simport').innerHTML = importPicks(e.target.value ? semesterBefore(e.target.value) : rows[rows.length-1], []);
   /* Only wired for the Add modal's Row selector — switching to Other mid-fill
      should update Type the same way opening the modal from Other already does. */
   if (e.target && e.target.id === 'mc' && document.querySelector('[data-save-add]')){
